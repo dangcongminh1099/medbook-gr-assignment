@@ -116,3 +116,12 @@ Trước khi phân tích tác động, các thông tin liên quan trực tiếp 
 | **2. Phân loại Reuse / Extend / New hợp lý?** | Tái sử dụng tối đa auth/doctor/patient; chỉ extend bảng `slots` (thêm `reserved`) và `appointmentService`; tạo mới riêng module `waiting_list`. | [x] Đạt |
 | **3. Không phá vỡ 16 API & 14 test cũ?** | 100% thay đổi chỉ thêm mới API và bảng mới, giữ nguyên contract cũ. | [x] Đạt |
 | **4. Sẵn sàng sang Bước 2 (Architecture Exploration)?** | Đầy đủ dữ liệu để xây dựng 03 phương án kiến trúc khác nhau ở Bước 2. | [x] Đồng ý chuyển bước |
+
+
+---
+
+## Ghi chú nguyên tắc tích hợp Brownfield (từ kiểm chứng bản gốc)
+
+* **Hiện trạng hệ thống cũ:** Hệ thống MedBook gốc cho phép bấm "Giữ chỗ" ngay cả khi giờ hiện tại đã quá giờ khám của slot.
+* **Nguyên tắc triển khai:** Đây là chức năng mới, **ưu tiên thêm mới, không sửa các logic đặt lịch cũ** để bảo toàn 100% hành vi hiện có và 14 regression tests sẵn có.
+* **Áp dụng cho phần mới:** Chỉ áp dụng điều kiện lọc slot tương lai (và còn đủ thời gian tối thiểu trước giờ khám) bên trong luồng **Waiting List & Offer Engine** mới.

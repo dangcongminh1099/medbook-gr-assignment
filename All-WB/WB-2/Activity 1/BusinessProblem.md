@@ -24,6 +24,9 @@
   * Ràng buộc partial unique index: `one_active_appointment_per_slot` — mỗi slot chỉ có duy nhất 1 lịch hẹn đang hoạt động (`status != 'cancelled'`).
   * Trạng thái slot: `available` (trống) hoặc `booked` (đã đặt).
   * Trạng thái appointment: `booked` (mới đặt) → `confirmed` (nhân viên xác nhận); hoặc `cancelled` (đã hủy - trạng thái cuối, không thể phục hồi).
+  * **Ghi nhận thực tế khi chạy bản gốc:**
+    * Hệ thống hiện tại cho phép bấm "Giữ chỗ" ngay cả khi giờ hiện tại đã quá giờ khám của slot. **Nguyên tắc triển khai:** Đây là chức năng mới, ưu tiên **thêm mới, không sửa các logic đặt lịch cũ** để bảo toàn 14 regression tests sẵn có; chỉ áp dụng kiểm tra điều kiện slot tương lai cho luồng **Waiting List & Offer Engine** mới.
+    * Danh sách bác sĩ hiển thị tổng số slot trống (mọi ngày), nhưng khi bấm "Xem giờ" lại mặc định lọc theo ngày hôm nay (nếu slot nằm ở ngày khác sẽ báo không có giờ — giữ nguyên hành vi cũ, chỉ lưu ý chọn đúng ngày khi demo).
 
 ---
 

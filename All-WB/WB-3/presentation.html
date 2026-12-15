@@ -188,11 +188,14 @@
       font-weight: 600;
     }
     .controls {
+      position: sticky;
+      bottom: 0;
+      z-index: 50;
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding: 1rem 2.5rem;
-      background: rgba(15, 23, 42, 0.9);
+      background: rgba(15, 23, 42, 0.95);
       border-top: 1px solid rgba(148, 163, 184, 0.12);
     }
     .btn {
@@ -242,9 +245,9 @@
       </div>
     </section>
 
-    <!-- Slide 2: Business Problem & Spec (WB-1) -->
+    <!-- Slide 2: Business Problem & Spec (WB-2 Activity 1) -->
     <section class="slide">
-      <span class="badge">Phase 1 — WB-1 (BA / Requirement)</span>
+      <span class="badge">Phase 1 — WB-2 Activity 1 (BA / Requirement)</span>
       <h2>Bài toán &amp; Bộ Đặc tả Đầu vào (AI-Ready Spec)</h2>
       <div class="grid-2">
         <div class="card">
@@ -265,13 +268,21 @@
         </div>
       </div>
       <div class="highlight-box">
-        <strong>Đầu vào WB-1:</strong> <code>BusinessProblem.md</code>, <code>BusinessRules.md</code>, <code>UserStories.md</code>, <code>AcceptanceCriteria.md</code> (Given–When–Then).
+        <strong>Đầu vào WB-2 (Activity 1):</strong>
+        <ul style="margin-top: 0.4rem; columns: 2; column-gap: 1.5rem;">
+          <li><code>BusinessProblem.md</code> — Bài toán &amp; phạm vi</li>
+          <li><code>RequirementClarification.md</code> — Chốt điểm mơ hồ</li>
+          <li><code>BusinessRules.md</code> — 12 BR cũ + 8 BR mới</li>
+          <li><code>UserStories.md</code> &amp; <code>PrioritizedBacklog.md</code> — MVP Must Have</li>
+          <li><code>AcceptanceCriteria.md</code> — Given–When–Then</li>
+          <li><code>RequirementReview.md</code> — Rà soát gap</li>
+        </ul>
       </div>
     </section>
 
-    <!-- Slide 3: Impact Analysis & Architecture (WB-2) -->
+    <!-- Slide 3: Impact Analysis & Architecture (WB-2 Activity 2) -->
     <section class="slide">
-      <span class="badge">Phase 2 — WB-2 (SA / Architecture)</span>
+      <span class="badge">Phase 2 — WB-2 Activity 2 (SA / Architecture)</span>
       <h2>Phân tích Tác động Brownfield &amp; Kiến trúc</h2>
       <div class="grid-2">
         <div class="card">

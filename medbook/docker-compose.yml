@@ -8,7 +8,7 @@ services:
     ports:
       # Cổng máy thật là 55432 để không đụng PostgreSQL 5432 có sẵn.
       # Bên trong mạng Docker vẫn là 5432.
-      - "55432:5432"
+      - "15432:5432"
     volumes:
       - medbook_pgdata:/var/lib/postgresql/data
     healthcheck:

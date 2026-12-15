@@ -25,6 +25,7 @@
 - **AC-01-03 (Conflict — Trùng lịch cá nhân):** **Given** bệnh nhân đã có lịch khám đang hoạt động (`booked` hoặc `confirmed`) vào khung giờ 09:00–09:30 Ngày D; **When** bệnh nhân đăng ký chờ cho khung giờ trùng 09:00–09:30 Ngày D; **Then** hệ thống chặn và báo lỗi tiếng Việt theo `BR-02`.
 - **AC-01-04 (Exception — Slot vẫn còn trống):** **Given** Bác sĩ A vào Ngày D vẫn còn ít nhất 1 slot `available`; **When** bệnh nhân gửi yêu cầu đăng ký chờ; **Then** hệ thống từ chối và hướng dẫn đặt lịch trực tiếp.
 - **AC-01-05 (Exception — Đăng ký trùng lặp):** **Given** bệnh nhân đã có yêu cầu `waiting` cho Bác sĩ A vào Ngày D; **When** gửi yêu cầu đăng ký chờ lần 2 cùng Bác sĩ A và Ngày D; **Then** hệ thống từ chối và cảnh báo đã có tên trong danh sách chờ.
+- **AC-01-06 (Exception — Ngày quá khứ):** **Given** Ngày D nhỏ hơn ngày hiện tại (`preferred_date < current_date`); **When** bệnh nhân gửi yêu cầu đăng ký chờ cho Ngày D; **Then** hệ thống từ chối (HTTP `400`) và báo lỗi tiếng Việt: *"Không thể đăng ký danh sách chờ cho ngày trong quá khứ"*.
 
 ---
 

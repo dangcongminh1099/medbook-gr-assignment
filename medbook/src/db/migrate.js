@@ -54,6 +54,37 @@ async function migrate() {
       on appointments(slot_id)
       where status in ('booked', 'confirmed');
 
+    alter table slots drop constraint if exists slots_status_check;
+    alter table slots add constraint slots_status_check
+      check (status in ('available', 'booked', 'reserved'));
+
+    create table if not exists waiting_list (
+      id serial primary key,
+      patient_id integer not null references patients(id),
+      specialization_id integer not null references specializations(id),
+      doctor_id integer references doctors(id),
+      any_doctor boolean not null default false,
+      preferred_date date not null,
+      priority varchar(10) not null default 'Normal' check (priority in ('High', 'Medium', 'Normal')),
+      status varchar(20) not null default 'waiting' check (status in ('waiting', 'offered', 'fulfilled', 'cancelled', 'inactive')),
+      timeout_count integer not null default 0,
+      created_at timestamptz not null default now()
+    );
+
+    create table if not exists slot_offers (
+      id serial primary key,
+      slot_id integer not null references slots(id),
+      waiting_list_id integer not null references waiting_list(id),
+      patient_id integer not null references patients(id),
+      status varchar(20) not null default 'pending' check (status in ('pending', 'accepted', 'rejected', 'expired', 'overridden')),
+      expires_at timestamptz not null,
+      created_at timestamptz not null default now()
+    );
+
+    create unique index if not exists one_pending_offer_per_slot
+      on slot_offers(slot_id)
+      where status = 'pending';
+
   `);
 }
 

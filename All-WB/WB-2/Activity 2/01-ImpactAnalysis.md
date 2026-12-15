@@ -47,7 +47,7 @@ Trước khi phân tích tác động, các thông tin liên quan trực tiếp 
    * *Hiện tại:* `status in ('available', 'booked')`.
    * *Mở rộng (Extend):* Cần hỗ trợ trạng thái tạm giữ chỗ khi đang gửi đề xuất 15 phút $\rightarrow$ Mở rộng enum `status` thêm giá trị `'reserved'` (`check (status in ('available', 'booked', 'reserved'))`).
 2. **`slotRepository.js` & `slotService.js`:**
-   * *Mở rộng (Extend):* Bổ sung hàm cập nhật trạng thái slot sang `'reserved'` kèm row-lock (`SELECT FOR UPDATE`), và giải phóng slot từ `'reserved'` về `'available'` khi từ chối hoặc hết hạn timeout.
+   * *Mở rộng (Extend):* Bổ sung hàm cập nhật trạng thái slot sang `'reserved'` kèm row-lock (`SELECT FOR UPDATE` — chỉ giữ lock trong Transaction vài ms lúc đổi trạng thái, không giữ DB lock trong thời gian dài), và giải phóng slot từ `'reserved'` về `'available'` khi từ chối hoặc hết hạn timeout.
 3. **`appointmentService.js` (Luồng Hủy lịch):**
    * *Mở rộng (Extend):* Hiện tại khi hủy lịch (`cancelAppointment`), service chỉ cập nhật appointment sang `cancelled` và slot sang `available`. Cần mở rộng: Sau khi hủy lịch thành công, nếu slot cách giờ khám $\ge 30$ phút $\rightarrow$ kích hoạt quy trình quét và kết nối với danh sách chờ.
 

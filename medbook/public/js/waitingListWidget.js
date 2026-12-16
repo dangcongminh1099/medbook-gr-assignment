@@ -223,17 +223,30 @@ function mountStaffPanel() {
   section.innerHTML = `
     <header class="panel-head">
       <div>
-        <h2>Quản lý Danh sách chờ & Manual Override</h2>
-        <p>Thẩm định mức độ ưu tiên y tế và điều phối khẩn cấp.</p>
+        <h2>Quản lý Danh sách chờ &amp; Điều phối</h2>
+        <p>Theo dõi bệnh nhân đang chờ, điều chỉnh mức ưu tiên hoặc gán lịch khẩn cấp.</p>
       </div>
       <button id="wlRefreshStaffBtn" class="btn btn--ghost" type="button">Làm mới</button>
     </header>
-    <form id="wlOverrideForm" class="controls" style="gap:0.5rem;margin-bottom:1rem;">
-      <input id="wlOverrideSlotId" type="number" min="1" placeholder="ID Slot" required style="width:120px;" />
-      <input id="wlOverridePatientId" type="number" min="1" placeholder="ID Bệnh nhân" required style="width:140px;" />
-      <button class="btn btn--primary" type="submit">Manual Override</button>
-    </form>
-    <div id="wlStaffList"></div>
+
+    <div style="margin-bottom:1.25rem;">
+      <h3 style="font-size:1rem;margin-bottom:0.5rem;">1. Danh sách bệnh nhân đang chờ</h3>
+      <div id="wlStaffList"></div>
+    </div>
+
+    <div style="padding-top:1rem;border-top:1px solid rgba(128,128,128,0.2);">
+      <h3 style="font-size:1rem;margin-bottom:0.25rem;">2. Gán lịch khẩn cấp (Manual Override)</h3>
+      <p style="font-size:0.85rem;opacity:0.8;margin-bottom:0.75rem;">Chọn khung giờ trống và bệnh nhân trong danh sách chờ để gán trực tiếp.</p>
+      <form id="wlOverrideForm" style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+        <select id="wlOverrideSlotId" required style="width:auto;min-width:240px;max-width:340px;">
+          <option value="">-- Chọn khung giờ trống --</option>
+        </select>
+        <select id="wlOverridePatientId" required style="width:auto;min-width:190px;max-width:260px;">
+          <option value="">-- Chọn bệnh nhân --</option>
+        </select>
+        <button class="btn btn--primary" type="submit">Gán khẩn cấp</button>
+      </form>
+    </div>
   `;
   const statbar = host.querySelector(".statbar");
   if (statbar && statbar.parentNode === host) {
@@ -265,21 +278,72 @@ async function refreshStaffData() {
   const box = document.getElementById("wlStaffList");
   if (!box) return;
   try {
-    const rows = await apiFetch("/api/waiting-list");
+    const [rows, availSlots] = await Promise.all([
+      apiFetch("/api/waiting-list"),
+      apiFetch("/api/slots/available").catch(() => []),
+    ]);
+    const slotSel = document.getElementById("wlOverrideSlotId");
+    if (slotSel) {
+      const slotOpts = (availSlots || [])
+        .map((s) => {
+          const doc = s.doctorName || s.doctor_name || `BS #${s.doctorId || s.doctor_id || ""}`;
+          const date = s.slotDate || s.slot_date || "";
+          const time = s.startTime || s.start_time || "";
+          return `<option value="${s.id}">${doc} | ${date} ${time} (Slot #${s.id})</option>`;
+        })
+        .join("");
+      slotSel.innerHTML = `<option value="">-- Chọn khung giờ trống --</option>${slotOpts}`;
+    }
+    const patSel = document.getElementById("wlOverridePatientId");
+    if (patSel) {
+      const seen = new Set();
+      const opts = rows
+        .filter((w) => {
+          const pid = w.patientId ?? w.patient_id;
+          if (!pid || seen.has(pid)) return false;
+          seen.add(pid);
+          return true;
+        })
+        .map((w) => `<option value="${w.patientId ?? w.patient_id}">${w.patientName} (ID: ${w.patientId ?? w.patient_id})</option>`)
+        .join("");
+      patSel.innerHTML = `<option value="">-- Chọn bệnh nhân --</option>${opts}`;
+    }
     box.innerHTML = rows.length
-      ? rows
-          .map(
-            (w) => `
-          <div style="padding:0.5rem 0;border-bottom:1px solid rgba(128,128,128,0.2);display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
-            <span>#${w.id} | ${w.patientName} | ${w.specialization} | ${w.preferredDate} | [${w.status}]</span>
-            <select class="wl-prio-select" data-id="${w.id}">
-              <option value="Normal" ${w.priority === "Normal" ? "selected" : ""}>Normal</option>
-              <option value="Medium" ${w.priority === "Medium" ? "selected" : ""}>Medium</option>
-              <option value="High" ${w.priority === "High" ? "selected" : ""}>High</option>
-            </select>
-          </div>`,
-          )
-          .join("")
+      ? `<div style="overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;font-size:0.92rem;">
+            <thead>
+              <tr style="text-align:left;border-bottom:1px solid rgba(128,128,128,0.25);">
+                <th style="padding:0.5rem;">#</th>
+                <th style="padding:0.5rem;">Bệnh nhân</th>
+                <th style="padding:0.5rem;">Chuyên khoa</th>
+                <th style="padding:0.5rem;">Ngày mong muốn</th>
+                <th style="padding:0.5rem;">Trạng thái</th>
+                <th style="padding:0.5rem;">Mức ưu tiên</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows
+                .map(
+                  (w) => `
+                <tr style="border-bottom:1px solid rgba(128,128,128,0.15);">
+                  <td style="padding:0.5rem;">#${w.id}</td>
+                  <td style="padding:0.5rem;font-weight:500;">${w.patientName}</td>
+                  <td style="padding:0.5rem;">${w.specialization}</td>
+                  <td style="padding:0.5rem;">${w.preferredDate}</td>
+                  <td style="padding:0.5rem;"><code>${w.status}</code></td>
+                  <td style="padding:0.5rem;">
+                    <select class="wl-prio-select" data-id="${w.id}" style="width:120px;">
+                      <option value="Normal" ${w.priority === "Normal" ? "selected" : ""}>Normal</option>
+                      <option value="Medium" ${w.priority === "Medium" ? "selected" : ""}>Medium</option>
+                      <option value="High" ${w.priority === "High" ? "selected" : ""}>High</option>
+                    </select>
+                  </td>
+                </tr>`,
+                )
+                .join("")}
+            </tbody>
+          </table>
+        </div>`
       : "<p><small>Danh sách chờ trống.</small></p>";
 
     box.querySelectorAll(".wl-prio-select").forEach((sel) =>

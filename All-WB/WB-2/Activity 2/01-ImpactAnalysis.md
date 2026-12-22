@@ -125,3 +125,11 @@ Trước khi phân tích tác động, các thông tin liên quan trực tiếp 
 * **Hiện trạng hệ thống cũ:** Hệ thống MedBook gốc cho phép bấm "Giữ chỗ" ngay cả khi giờ hiện tại đã quá giờ khám của slot.
 * **Nguyên tắc triển khai:** Đây là chức năng mới, **ưu tiên thêm mới, không sửa các logic đặt lịch cũ** để bảo toàn 100% hành vi hiện có và 14 regression tests sẵn có.
 * **Áp dụng cho phần mới:** Chỉ áp dụng điều kiện lọc slot tương lai (và còn đủ thời gian tối thiểu trước giờ khám) bên trong luồng **Waiting List & Offer Engine** mới.
+
+
+---
+
+## Bổ sung: Tác động tầng Frontend (`medbook/public/`)
+
+- **Extend:** `medbook/public/index.html` — Nhúng module `waitingListWidget.js` để hiển thị giao diện Danh sách chờ & Đề xuất slot cho Patient và Quản lý hàng chờ & Manual Override cho Staff.
+- **New:** `medbook/public/js/waitingListWidget.js` — Tận dụng CSS class có sẵn (`styles.css`), sử dụng `<select>` dropdown load dữ liệu thật từ `/api/specializations`, `/api/doctors`, `/api/slots`, `/api/waiting-list` (tuyệt đối không yêu cầu người dùng nhập ID nội bộ).

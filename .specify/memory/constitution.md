@@ -1,8 +1,8 @@
 <!--
 Sync Impact Report:
-- Version change: template → 1.0.0
-- Modified principles: Replaced template placeholders with 8 immutable principles (I–VIII) from medbook/context/boi-canh-chung/10-nguyen-tac-va-rang-buoc.md
-- Added sections: Ràng buộc kỹ thuật bổ sung, Cách áp dụng & Kiểm tra tuân thủ, Governance
+- Version change: 1.0.0 → 1.1.0
+- Modified principles: Added UI Responsibility & UX Consistency rules under Ràng buộc kỹ thuật bổ sung
+- Added sections: None
 - Removed sections: None
 - Follow-up TODOs: None
 -->
@@ -53,6 +53,7 @@ Mỗi tiêu chí chấp nhận (Acceptance Criteria) PHẢI có ít nhất một
 - **Xác thực & Quyền sở hữu dữ liệu:** Xác thực là xác thực demo có chủ ý yếu (một header chứa mã người dùng, giả mạo được) — không thay bằng cơ chế xác thực thật trong phạm vi bài tập; bù lại, mọi kiểm tra **quyền sở hữu dữ liệu** (ví dụ: mục này có phải của người đang gọi không) PHẢI nằm ở tầng service, không được dựa vào vai trò hay vào header để đảm bảo an toàn.
 - **Thông báo lỗi:** Thông báo lỗi PHẢI bằng tiếng Việt, ngắn gọn, không lộ câu lệnh SQL, tên bảng hay dấu vết kỹ thuật (stack trace).
 - **Seed dữ liệu mẫu:** Việc khởi tạo và nạp dữ liệu mẫu PHẢI chạy lại được nhiều lần (idempotent) mà không lỗi, và KHÔNG BAO GIỜ được ghi đè dữ liệu do người dùng (hoặc một phiên chạy trước) đã tạo ra.
+- **Giao diện & Trách nhiệm UI:** Frontend (`public/`) chỉ đảm nhiệm hiển thị, thu thập input và gọi API — KHÔNG chứa business rule (luật nghiệp vụ và quyền sở hữu nằm ở tầng Service). Giao diện phải tái sử dụng layout/CSS hiện có (`styles.css`), KHÔNG yêu cầu người dùng cuối nhập ID nội bộ (dùng dropdown/tìm kiếm hiển thị thông tin nghiệp vụ), và hiển thị lỗi tiếng Việt thân thiện.
 
 ---
 
@@ -73,4 +74,4 @@ Mỗi tiêu chí chấp nhận (Acceptance Criteria) PHẢI có ít nhất một
 - **Hiệu lực:** Tài liệu này có hiệu lực cao hơn các tài liệu tham khảo khác trong repo khi có mâu thuẫn về các ràng buộc bất biến nêu trên.
 - **Quy trình sửa đổi:** Mọi thay đổi đối với Constitution phải được ghi nhận lý do, cập nhật phiên bản theo Semantic Versioning (`MAJOR.MINOR.PATCH`) và cập nhật ngày sửa đổi. Vi phạm một nguyên tắc phải được giải thích rõ lý do và phương án đơn giản hơn đã bị bỏ qua, không được vi phạm âm thầm.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-15
+**Version**: 1.1.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-20

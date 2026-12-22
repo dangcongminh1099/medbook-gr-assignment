@@ -226,3 +226,14 @@ CREATE TABLE IF NOT EXISTS waiting_list_audit_logs (
 | **3. Luồng Interaction chi tiết & kiểm thử được?** | Đủ 7 bước cho Main Flow và cả 3 Alternative/Exception/Timeout Flow. | [x] Đạt |
 | **4. Mô hình Dữ liệu & State Transition an toàn?** | Ràng buộc DB chặt chẽ với Index tối ưu, Unique Index chống race condition, có Audit Log minh bạch. | [x] Đạt |
 | **5. Sẵn sàng sang Bước 5 (Architecture Review)?** | Bản vẽ Blueprint đã hoàn chỉnh 100%, sẵn sàng cho vòng rà soát bảo mật, concurrency và ma trận truy vết ở Bước 5. | [x] Đồng ý chuyển bước |
+
+
+---
+
+## Bổ sung: UI Component Design (`medbook/public/`)
+
+| Màn hình / Vai trò | Thành phần UI | Cơ chế nhập liệu & Nguồn dữ liệu API |
+| :--- | :--- | :--- |
+| **Patient (`#patientView`)** | Form đăng ký danh sách chờ | Dropdown `<select>` Chuyên khoa (`GET /api/specializations`), Dropdown Bác sĩ lọc theo chuyên khoa (`GET /api/doctors`), Date picker (`min = today`), Checkbox `Bất kỳ bác sĩ`. |
+| **Patient (`#patientView`)** | Banner đề xuất slot (15 phút) & Lịch chờ của tôi | Load từ `GET /api/offers/my` và `GET /api/waiting-list/my`; nút **Đồng ý / Từ chối / Hủy chờ**. |
+| **Staff (`#staffView`)** | Quản lý hàng chờ & Manual Override | Danh sách chờ (`GET /api/waiting-list`) kèm `<select>` đổi Priority; Form Manual Override dùng `<select>` chọn Slot (Bác sĩ - Ngày - Giờ) và `<select>` chọn Bệnh nhân (Tên - SĐT), không nhập ID. |

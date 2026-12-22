@@ -30,14 +30,38 @@ function showMsg(msg, isError = false) {
   setTimeout(() => toast.classList.add("hidden"), 3500);
 }
 
+async function withLoading(btn, fn) {
+  if (!btn) return fn();
+  const prevText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Đang xử lý...";
+  try {
+    return await fn();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = prevText;
+  }
+}
+
+function formatCountdown(expiresAt) {
+  const diffSec = Math.max(0, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000));
+  const m = String(Math.floor(diffSec / 60)).padStart(2, "0");
+  const s = String(diffSec % 60).padStart(2, "0");
+  return diffSec > 0 ? `${m}:${s}` : "Đã hết hạn";
+}
+
+function chipClass(val) {
+  const map = { High: "chip--high", Medium: "chip--medium", offered: "chip--offered", fulfilled: "chip--fulfilled", cancelled: "chip--cancelled", inactive: "chip--cancelled" };
+  return map[val] ? `chip ${map[val]}` : "chip";
+}
+
 function mountPatientPanel() {
   const host = document.getElementById("patientView");
   if (!host || document.getElementById("wlPatientPanel")) return;
 
   const section = document.createElement("section");
   section.id = "wlPatientPanel";
-  section.className = "panel";
-  section.style.marginTop = "1.25rem";
+  section.className = "panel wl-panel";
   section.innerHTML = `
     <header class="panel-head">
       <div>
@@ -46,8 +70,8 @@ function mountPatientPanel() {
       </div>
       <button id="wlRefreshPatientBtn" class="btn btn--ghost" type="button">Làm mới</button>
     </header>
-    <div id="wlOffersBox" style="margin-bottom:1rem;"></div>
-    <form id="wlRegisterForm" class="controls" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0.65rem;align-items:center;margin-bottom:1rem;">
+    <div id="wlOffersBox"></div>
+    <form id="wlRegisterForm" class="controls wl-form-grid">
       <select id="wlSpecId" required aria-label="Chọn chuyên khoa">
         <option value="">-- Chọn chuyên khoa --</option>
       </select>
@@ -55,8 +79,8 @@ function mountPatientPanel() {
         <option value="">-- Chọn bác sĩ --</option>
       </select>
       <input id="wlDate" type="date" min="${new Date().toISOString().slice(0, 10)}" required aria-label="Ngày khám mong muốn" />
-      <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.9rem;cursor:pointer;">
-        <input id="wlAnyDoctor" type="checkbox" style="width:auto;" /> Bất kỳ bác sĩ
+      <label class="wl-check">
+        <input id="wlAnyDoctor" type="checkbox" /> Bất kỳ bác sĩ
       </label>
       <button class="btn btn--primary" type="submit">Đăng ký chờ</button>
     </form>
@@ -141,10 +165,10 @@ async function refreshPatientData() {
       ? offers
           .map(
             (o) => `
-          <div class="card" style="padding:0.75rem;border:1px solid #f59e0b;margin-bottom:0.5rem;">
+          <div class="wl-offer-card">
             <strong>Đề xuất slot #${o.slotId}</strong> — ${o.doctorName} (${o.specialization}) | ${o.date} ${o.startTime}–${o.endTime}
-            <br/><small>Hết hạn lúc: ${new Date(o.expiresAt).toLocaleString("vi-VN")}</small>
-            <div style="margin-top:0.5rem;display:flex;gap:0.5rem;">
+            <br/><small>Còn lại: <span class="wl-countdown" data-expires="${o.expiresAt}">${formatCountdown(o.expiresAt)}</span></small>
+            <div class="wl-offer-actions">
               <button class="btn btn--primary wl-accept-btn" data-id="${o.id}" type="button">Đồng ý</button>
               <button class="btn btn--ghost wl-reject-btn" data-id="${o.id}" type="button">Từ chối</button>
             </div>
@@ -154,41 +178,45 @@ async function refreshPatientData() {
       : "<p><small>Hiện chưa có đề xuất slot nào đang chờ phản hồi.</small></p>";
 
     offersBox.querySelectorAll(".wl-accept-btn").forEach((btn) =>
-      btn.addEventListener("click", async () => {
-        try {
-          await apiFetch(`/api/offers/${btn.dataset.id}/accept`, { method: "POST" });
-          showMsg("Đã nhận lịch khám thành công!");
-          await refreshPatientData();
-        } catch (err) {
-          showMsg(err.message, true);
-        }
-      }),
+      btn.addEventListener("click", () =>
+        withLoading(btn, async () => {
+          try {
+            await apiFetch(`/api/offers/${btn.dataset.id}/accept`, { method: "POST" });
+            showMsg("Đã nhận lịch khám thành công!");
+            await refreshPatientData();
+          } catch (err) {
+            showMsg(err.message, true);
+          }
+        }),
+      ),
     );
 
     offersBox.querySelectorAll(".wl-reject-btn").forEach((btn) =>
-      btn.addEventListener("click", async () => {
-        try {
-          await apiFetch(`/api/offers/${btn.dataset.id}/reject`, { method: "POST" });
-          showMsg("Đã từ chối đề xuất");
-          await refreshPatientData();
-        } catch (err) {
-          showMsg(err.message, true);
-        }
-      }),
+      btn.addEventListener("click", () =>
+        withLoading(btn, async () => {
+          try {
+            await apiFetch(`/api/offers/${btn.dataset.id}/reject`, { method: "POST" });
+            showMsg("Đã từ chối đề xuất");
+            await refreshPatientData();
+          } catch (err) {
+            showMsg(err.message, true);
+          }
+        }),
+      ),
     );
 
     listBox.innerHTML = myList.length
       ? myList
           .map(
             (w) => `
-          <div style="padding:0.65rem 0.75rem;margin-bottom:0.5rem;border:1px solid var(--line,rgba(128,128,128,0.22));border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
-            <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+          <div class="wl-row">
+            <div class="wl-row-meta">
               <strong>#${w.id}</strong>
               <span>${w.specialization}</span>
               <span>• ${w.anyDoctor ? "Bất kỳ bác sĩ" : w.doctorName || "Bác sĩ"}</span>
               <span>• ${w.preferredDate}</span>
-              <span class="chip">${w.priority}</span>
-              <span class="chip">${w.status}</span>
+              <span class="${chipClass(w.priority)}">${w.priority}</span>
+              <span class="${chipClass(w.status)}">${w.status}</span>
             </div>
             ${w.status === "waiting" ? `<button class="btn btn--quiet wl-cancel-btn" data-id="${w.id}" type="button">Hủy chờ</button>` : ""}
           </div>`,
@@ -229,23 +257,25 @@ function mountStaffPanel() {
       <button id="wlRefreshStaffBtn" class="btn btn--ghost" type="button">Làm mới</button>
     </header>
 
-    <div style="margin-bottom:1.25rem;">
-      <h3 style="font-size:1rem;margin-bottom:0.5rem;">1. Danh sách bệnh nhân đang chờ</h3>
-      <div id="wlStaffList"></div>
-    </div>
+    <div style="padding:0 1.25rem 1.25rem;">
+      <div style="margin-bottom:1.25rem;">
+        <h3 style="font-size:1rem;margin-bottom:0.5rem;">1. Danh sách bệnh nhân đang chờ</h3>
+        <div id="wlStaffList"></div>
+      </div>
 
-    <div style="padding-top:1rem;border-top:1px solid rgba(128,128,128,0.2);">
-      <h3 style="font-size:1rem;margin-bottom:0.25rem;">2. Gán lịch khẩn cấp (Manual Override)</h3>
-      <p style="font-size:0.85rem;opacity:0.8;margin-bottom:0.75rem;">Chọn khung giờ trống và bệnh nhân trong danh sách chờ để gán trực tiếp.</p>
-      <form id="wlOverrideForm" style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
-        <select id="wlOverrideSlotId" required style="width:auto;min-width:240px;max-width:340px;">
-          <option value="">-- Chọn khung giờ trống --</option>
-        </select>
-        <select id="wlOverridePatientId" required style="width:auto;min-width:190px;max-width:260px;">
-          <option value="">-- Chọn bệnh nhân --</option>
-        </select>
-        <button class="btn btn--primary" type="submit">Gán khẩn cấp</button>
-      </form>
+      <div style="padding-top:1rem;border-top:1px solid rgba(128,128,128,0.2);">
+        <h3 style="font-size:1rem;margin-bottom:0.25rem;">2. Gán lịch khẩn cấp (Manual Override)</h3>
+        <p style="font-size:0.85rem;opacity:0.8;margin-bottom:0.75rem;">Chọn khung giờ trống và bệnh nhân trong danh sách chờ để gán trực tiếp.</p>
+        <form id="wlOverrideForm" style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+          <select id="wlOverrideSlotId" required style="width:auto;min-width:240px;max-width:340px;">
+            <option value="">-- Chọn khung giờ trống --</option>
+          </select>
+          <select id="wlOverridePatientId" required style="width:auto;min-width:190px;max-width:260px;">
+            <option value="">-- Chọn bệnh nhân --</option>
+          </select>
+          <button class="btn btn--primary" type="submit">Gán khẩn cấp</button>
+        </form>
+      </div>
     </div>
   `;
   const statbar = host.querySelector(".statbar");
@@ -381,6 +411,12 @@ function init() {
       }
     }).observe(el, { attributes: true, attributeFilter: ["class"] });
   });
+
+  setInterval(() => {
+    document.querySelectorAll(".wl-countdown[data-expires]").forEach((el) => {
+      el.textContent = formatCountdown(el.dataset.expires);
+    });
+  }, 1000);
 
   setInterval(() => {
     refreshPatientData();

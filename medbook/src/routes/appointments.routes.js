@@ -2,6 +2,7 @@ const express = require("express");
 const appointmentService = require("../services/appointmentService");
 const { demoAuth } = require("../middleware/demoAuth");
 const { requireRole } = require("../middleware/requireRole");
+const offerService = require("../services/offerService");
 
 const router = express.Router();
 
@@ -44,12 +45,17 @@ router.post("/appointments/:id/confirm", demoAuth, requireRole("staff"), async (
 
 router.post("/appointments/:id/cancel", demoAuth, async (req, res, next) => {
   try {
-    res.json({
-      data: await appointmentService.cancelAppointment({
-        appointmentId: req.params.id,
-        user: req.user,
-      }),
+    const cancelled = await appointmentService.cancelAppointment({
+      appointmentId: req.params.id,
+      user: req.user,
     });
+    // Hook sau commit: lỗi của Offer Engine không được đổi response hủy lịch (Nguyên tắc I).
+    try {
+      await offerService.triggerForSlot(cancelled.slotId);
+    } catch (error) {
+      console.error(error);
+    }
+    res.json({ data: cancelled });
   } catch (error) {
     next(error);
   }

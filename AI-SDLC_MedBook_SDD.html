@@ -1,0 +1,48 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AI-SDLC | Bài tập lớn SDD trên MedBook</title>
+<style>
+body{margin:0;background:#edf3f5;color:#20364a;font:16px/1.6 system-ui,sans-serif}main{max-width:990px;margin:auto;background:white}header,section{padding:26px 5%}header{background:#103451;color:white;border-bottom:6px solid #22bba9}header b{color:#81eddd;letter-spacing:2px}h1,h2{line-height:1.3}h1{font-size:clamp(26px,4vw,40px);margin:14px 0}h2{color:#103451;margin:0 0 16px}section+section{border-top:1px solid #dae4ec}article,aside{padding:14px;background:#eaf8f6;border-left:4px solid #008578}article{margin:18px 0}select{font:inherit;padding:6px;border-radius:6px;margin-left:8px}table{border-collapse:collapse;width:100%}td,th{padding:11px;text-align:left;border-bottom:1px solid #dbe5ea}th{background:#164661;color:white}tr:nth-child(even){background:#f4f8fa}td:first-child,strong{color:#00695e;font-weight:700}li{margin:7px 0}ul{padding-left:22px}code{overflow-wrap:anywhere}#features td:last-child{white-space:nowrap}tfoot{font-weight:bold} @media screen and (max-width:680px){#features thead{display:none}#features tr:not([hidden]),#features td{display:block}#features td{border:0;padding:3px 9px}#features tr{padding:10px 0}#features td:last-child:before{content:"Nhóm "}table{font-size:14px}td,th{padding:7px}}@media print{body{font-size:10pt}header,th,header b{background:white;color:black}article{display:none}#features tr[hidden]{display:table-row}tr,li{break-inside:avoid}h2{break-after:avoid}section,header{padding:10px 0}}
+</style><main><header><b>AI-SDLC · BÀI TẬP LỚN</b><h1>Phát triển MedBook theo đặc tả</h1>AI-Assisted Specification-Driven Development (SDD)</header>
+<section><h2>01. Yêu cầu nghiệp vụ và phân công nhóm</h2>
+Lớp có 33 nhóm và 11 yêu cầu mở rộng MedBook. Mỗi nhóm thực hiện một yêu cầu. Ba nhóm cùng đề làm việc độc lập.
+<article hidden id="lookup"><label>Tra cứu theo nhóm <select id="group"><option value="">Tất cả 33 nhóm</option></select></label></article>
+<table id="features"><thead><tr><th>Mã</th><th>Chức năng</th><th>Yêu cầu nghiệp vụ</th><th>Nhóm</th></tr></thead><tbody>
+<tr><td>F01</td><td><b>Appointment Cancellation</b></td><td>Cho phép bệnh nhân hủy lịch theo thời hạn quy định, giải phóng khung giờ và lưu lịch sử hủy.</td><td>01, 02, 03</td></tr>
+<tr><td>F02</td><td><b>Appointment Rescheduling</b></td><td>Cho phép bệnh nhân đổi lịch, kiểm tra khung giờ còn trống, giới hạn số lần đổi và lưu lịch sử.</td><td>04, 05, 06</td></tr>
+<tr><td>F03</td><td><b>Appointment Waiting List</b></td><td>Cho phép bệnh nhân đăng ký danh sách chờ khi lịch khám đã đầy. Tự động phân bổ khung giờ khi có lịch bị hủy.</td><td>07, 08, 09</td></tr>
+<tr><td>F04</td><td><b>Doctor Availability Management</b></td><td>Cho phép bác sĩ thiết lập lịch làm việc, thời gian nghỉ, ngày nghỉ và các khung giờ có thể đặt khám.</td><td>10, 11, 12</td></tr>
+<tr><td>F05</td><td><b>Appointment Reminder</b></td><td>Tự động gửi thông báo nhắc lịch khám, quản lý thời điểm gửi, theo dõi trạng thái và xử lý trường hợp gửi thất bại.</td><td>13, 14, 15</td></tr>
+<tr><td>F06</td><td><b>No-show Management</b></td><td>Ghi nhận và thống kê số lần bệnh nhân không đến khám, áp dụng chính sách hạn chế đặt lịch.</td><td>16, 17, 18</td></tr>
+<tr><td>F07</td><td><b>Booking Quota Management</b></td><td>Quản lý hạn mức đặt khám theo bệnh nhân, chuyên khoa và khoảng thời gian. Ngăn đặt lịch vượt hạn mức.</td><td>19, 20, 21</td></tr>
+<tr><td>F08</td><td><b>Schedule Conflict Detection</b></td><td>Phát hiện và xử lý các lịch khám trùng hoặc chồng lấn thời gian của bác sĩ và bệnh nhân.</td><td>22, 23, 24</td></tr>
+<tr><td>F09</td><td><b>Appointment Check-in</b></td><td>Cho phép bệnh nhân xác nhận có mặt, kiểm tra thời gian check-in, xử lý trường hợp đến sớm hoặc muộn và cập nhật trạng thái lịch khám.</td><td>25, 26, 27</td></tr>
+<tr><td>F10</td><td><b>Appointment History and Reporting</b></td><td>Quản lý lịch sử đặt khám, hỗ trợ tìm kiếm, lọc, thống kê theo nhiều tiêu chí và xuất báo cáo.</td><td>28, 29, 30</td></tr>
+<tr><td>F11</td><td><b>Booking Reservation and Expiration</b></td><td>Cho phép giữ chỗ tạm thời khi đặt lịch. Tự động hủy giữ chỗ và giải phóng khung giờ khi hết hạn. Xử lý các yêu cầu đặt lịch đồng thời.</td><td>31, 32, 33</td></tr>
+</tbody></table><p>Bảng trên mô tả yêu cầu ở mức tổng quan. Mỗi nhóm cần làm rõ các quy tắc nghiệp vụ, ràng buộc, trường hợp ngoại lệ và tiêu chí nghiệm thu.</p></section>
+<section><h2>02. Yêu cầu thực hiện</h2><ul>
+<li>Sử dụng <strong>GitHub Spec Kit</strong> để thực hiện quy trình SDD.</li>
+<li>Phân tích hiện trạng MedBook, xác định phạm vi ảnh hưởng và đặc tả yêu cầu được giao.</li>
+<li>Thiết kế giải pháp kỹ thuật và phân rã công việc thành các nhiệm vụ cụ thể.</li>
+<li>Sử dụng AI Coding Agent để sinh mã nguồn và kiểm thử dựa trên đặc tả. Rà soát, kiểm chứng và hiệu chỉnh kết quả do AI tạo ra.</li>
+<li>Đảm bảo có thể truy vết từ yêu cầu đến thiết kế, nhiệm vụ, mã nguồn và ca kiểm thử.</li>
+<li>Duy trì sự nhất quán giữa đặc tả và mã nguồn. Kiểm thử hồi quy để bảo đảm các chức năng hiện có vẫn hoạt động đúng.</li></ul>
+<aside>Trong quá trình thực hiện, giảng viên sẽ bổ sung yêu cầu thay đổi (Change Request – CR). Các nhóm cần phân tích ảnh hưởng và cập nhật đặc tả trước khi sửa mã nguồn.</aside></section>
+<section><h2>03. Sản phẩm cần nộp</h2><p>Quản lý toàn bộ sản phẩm trong repository GitHub của nhóm.</p><table><thead><tr><th>Sản phẩm</th><th>Nội dung</th></tr></thead><tbody>
+<tr><td>constitution.md</td><td>Các nguyên tắc phát triển phần mềm.</td></tr><tr><td>spec.md</td><td>User stories, yêu cầu chức năng, quy tắc nghiệp vụ, tiêu chí nghiệm thu và trường hợp biên.</td></tr><tr><td>plan.md</td><td>Thiết kế và giải pháp kỹ thuật.</td></tr><tr><td>tasks.md</td><td>Danh sách nhiệm vụ và trạng thái thực hiện.</td></tr><tr><td>data-model.md, contracts/</td><td>Thiết kế dữ liệu và đặc tả API.</td></tr><tr><td>Mã nguồn</td><td>Chức năng được giao đã tích hợp vào MedBook.</td></tr><tr><td>Bộ kiểm thử</td><td>Kiểm thử đơn vị, tích hợp, nghiệm thu và hồi quy.</td></tr><tr><td>Change Request</td><td>Phân tích ảnh hưởng và các cập nhật tương ứng.</td></tr><tr><td>Nhật ký tương tác với AI</td><td>Minh chứng sử dụng AI trong các giai đoạn phát triển.</td></tr><tr><td>README.md</td><td>Hướng dẫn cài đặt, thực thi và chạy kiểm thử tự động.</td></tr>
+</tbody></table></section>
+<section><h2>04. Quy định về quá trình thực hiện</h2>
+<aside><strong>Specify → Clarify → Plan → Tasks → Implement → Verify</strong></aside>
+<ul><li>Mỗi thành viên sử dụng tài khoản GitHub cá nhân và có đóng góp thực tế vào dự án.</li>
+<li>Đặt repository ở chế độ Private và cấp quyền truy cập cho giảng viên.</li>
+<li>Lịch sử commit phải phản ánh các bước SDD theo trình tự trên. Không gộp toàn bộ quá trình phát triển thành một commit.</li>
+<li>Gán ID riêng cho từng yêu cầu, tiêu chí nghiệm thu và nhiệm vụ để có thể truy vết.</li>
+<li>Hoàn thành đặc tả trước khi triển khai. Khi yêu cầu thay đổi, cập nhật đặc tả và tài liệu liên quan trước khi sửa mã nguồn. Không chấp nhận việc sinh ngược đặc tả từ mã nguồn đã hoàn thành để hợp thức hóa bài nộp.</li></ul></section>
+<section><h2>05. Tiêu chí đánh giá</h2><table><thead><tr><th>Tiêu chí</th><th>Trọng số</th></tr></thead><tbody>
+<tr><td>Tuân thủ quy trình SDD</td><td>15%</td></tr><tr><td>Chất lượng và tính đầy đủ của đặc tả</td><td>15%</td></tr><tr><td>Khả năng truy vết giữa các sản phẩm của dự án</td><td>10%</td></tr><tr><td>Tính đúng đắn của chức năng được triển khai</td><td>20%</td></tr><tr><td>Chất lượng và mức độ đầy đủ của bộ kiểm thử</td><td>15%</td></tr><tr><td>Đáp ứng Change Request và duy trì sự nhất quán giữa đặc tả và mã nguồn</td><td>15%</td></tr><tr><td>Năng lực sử dụng AI, rà soát kết quả và giải trình cá nhân</td><td>10%</td></tr>
+</tbody><tfoot><tr><td>Tổng cộng</td><td>100%</td></tr></tfoot></table>
+<p>Trọng tâm của bài tập lớn là khả năng áp dụng SDD trong suốt quá trình phát triển phần mềm với sự hỗ trợ của AI. Tính đúng đắn của chức năng chiếm 20% tổng điểm.</p></section></main>
+<script>
+const menu=document.querySelector('#group'),rows=document.querySelectorAll('#features tbody tr');
+for(let i=1;i<=33;i++)menu.add(new Option('Nhóm '+String(i).padStart(2,'0'),i));
+menu.onchange=()=>rows.forEach((row,i)=>row.hidden=!!menu.value&&i!==Math.floor((menu.value-1)/3));
+document.querySelector('#lookup').hidden=false;
+</script></html>

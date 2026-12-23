@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedBook — Dynamic Appointment Rescheduling (Spec-Driven Development)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .progress-bar {
+      height: 4px;
+      background: var(--surface);
+      width: 100%;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.3s ease;
+    }
+    .deck {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2.5rem 4rem;
+    }
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1100px;
+      animation: fadeIn 0.25s ease;
+    }
+    .slide.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.3rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      margin-bottom: 1rem;
+    }
+    h1 {
+      font-size: 2.8rem;
+      line-height: 1.2;
+      margin-bottom: 1rem;
+      background: linear-gradient(135deg, #fff, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    h2 {
+      font-size: 2rem;
+      margin-bottom: 1.5rem;
+      color: #fff;
+    }
+    p.subtitle {
+      font-size: 1.2rem;
+      color: var(--muted);
+      max-width: 780px;
+      line-height: 1.6;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-top: 1rem;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
+      margin-top: 1rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 12px;
+      padding: 1.4rem;
+    }
+    .card h3 {
+      font-size: 1.1rem;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .card ul {
+      list-style: none;
+      color: #cbd5e1;
+      font-size: 0.96rem;
+      line-height: 1.65;
+    }
+    .card ul li::before {
+      content: "▸ ";
+      color: var(--accent);
+    }
+    .flow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+    }
+    .flow-step {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 10px;
+      padding: 1rem;
+      text-align: center;
+    }
+    .flow-step .num {
+      font-size: 0.75rem;
+      color: var(--accent);
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 0.35rem;
+    }
+    .flow-step .title {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    .arrow {
+      color: var(--muted);
+      font-size: 1.4rem;
+      font-weight: bold;
+    }
+    .highlight-box {
+      margin-top: 1.25rem;
+      padding: 1rem 1.25rem;
+      border-left: 4px solid var(--success);
+      background: rgba(52, 211, 153, 0.08);
+      border-radius: 0 8px 8px 0;
+      color: #e2e8f0;
+      font-size: 0.98rem;
+      line-height: 1.5;
+    }
+    .highlight-box.warn {
+      border-left-color: var(--warning);
+      background: rgba(251, 191, 36, 0.08);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+      background: var(--surface);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    th, td {
+      padding: 0.85rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      font-size: 0.94rem;
+    }
+    th {
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 2.5rem;
+      background: rgba(15, 23, 42, 0.9);
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 0.5rem 1.1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .counter { color: var(--muted); font-size: 0.9rem; }
+    code {
+      background: rgba(15, 23, 42, 0.7);
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      color: var(--accent);
+      font-size: 0.88em;
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+
+  <div class="deck">
+    <!-- Slide 1: Title -->
+    <section class="slide active">
+      <span class="badge">Workbook 3 — Development Workflow</span>
+      <h1>MedBook: Dynamic Appointment Rescheduling &amp; Waiting List</h1>
+      <p class="subtitle">
+        Hiện thực hóa tính năng mới trên hệ thống Brownfield theo quy trình
+        <strong>Spec-Driven Development</strong> với AI Coding Agent &amp; Human-in-the-loop.
+      </p>
+      <div class="flow">
+        <div class="flow-step"><div class="num">Phase 1 (WB-1)</div><div class="title">Requirement Spec</div></div>
+        <div class="arrow">→</div>
+        <div class="flow-step"><div class="num">Phase 2 (WB-2)</div><div class="title">Architecture &amp; Impact</div></div>
+        <div class="arrow">→</div>
+        <div class="flow-step"><div class="num">Phase 3 (WB-3)</div><div class="title">Code, Test &amp; Verify</div></div>
+      </div>
+    </section>
+
+    <!-- Slide 2: Business Problem & Spec (WB-1) -->
+    <section class="slide">
+      <span class="badge">Phase 1 — WB-1 (BA / Requirement)</span>
+      <h2>Bài toán &amp; Bộ Đặc tả Đầu vào (AI-Ready Spec)</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>🎯 Bài toán nghiệp vụ</h3>
+          <ul>
+            <li>Bệnh nhân hủy lịch khám tạo ra <strong>slot trống</strong> lãng phí.</li>
+            <li>Cần tự động tìm ứng viên phù hợp từ <strong>Waiting List</strong> và gửi Offer.</li>
+            <li>Bệnh nhân phản hồi (Accept/Decline) trong thời hạn quy định.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>📜 Khóa chặt Business Rules</h3>
+          <ul>
+            <li><strong>Kích hoạt:</strong> Bệnh nhân tự hủy → tự động đẩy hàng chờ; Nhân viên hủy → chủ động kích hoạt.</li>
+            <li><strong>Ưu tiên rõ ràng:</strong> Bác sĩ đích danh vs. Bác sĩ bất kỳ (không để AI tự suy diễn).</li>
+            <li><strong>Ngưỡng thời gian:</strong> Thời hạn phản hồi Offer &amp; thời gian tối thiểu trước giờ khám.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="highlight-box">
+        <strong>Đầu vào WB-1:</strong> <code>BusinessProblem.md</code>, <code>BusinessRules.md</code>, <code>UserStories.md</code>, <code>AcceptanceCriteria.md</code> (Given–When–Then).
+      </div>
+    </section>
+
+    <!-- Slide 3: Impact Analysis & Architecture (WB-2) -->
+    <section class="slide">
+      <span class="badge">Phase 2 — WB-2 (SA / Architecture)</span>
+      <h2>Phân tích Tác động Brownfield &amp; Kiến trúc</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>🔍 Impact Analysis (MedBook cũ)</h3>
+          <ul>
+            <li>Đối chiếu 12 Business Rules cũ với BR mới, tránh xung đột lịch bác sĩ.</li>
+            <li>Xác định rõ bảng dữ liệu mới (<code>waitlist_entry</code>, <code>slot_offer</code>) và bảng cũ liên quan.</li>
+            <li>Giữ nguyên các API contract hiện có để không làm gãy luồng cũ.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>🏗️ Architecture Decision</h3>
+          <ul>
+            <li>Tích hợp <strong>Offer Engine</strong> &amp; cơ chế quét quá hạn (Sweeper).</li>
+            <li>Xử lý <strong>Concurrency</strong> (khóa/unique constraint) chống 2 người cùng nhận 1 slot.</li>
+            <li>Đảm bảo tương thích bước xác nhận cuối cùng của hệ thống cũ.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 4: Task Planning & Coding (WB-3 Step 1-3) -->
+    <section class="slide">
+      <span class="badge">Phase 3 — WB-3 (Step 1 → Step 3)</span>
+      <h2>Phân rã Task chi tiết &amp; Sinh mã nguồn</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Hạng mục</th>
+            <th>Mức độ chi tiết bắt buộc</th>
+            <th>Mục tiêu kiểm soát</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Task Plan (<code>tasks.md</code>)</strong></td>
+            <td>Chỉ rõ từng <strong>File</strong> sửa/thêm mới, <strong>API Contract</strong>, <strong>DB Migration</strong></td>
+            <td>Tránh AI tạo file chồng chéo, sinh <em>duplicate code</em></td>
+          </tr>
+          <tr>
+            <td><strong>Offer Engine (Core)</strong></td>
+            <td>Triển khai đầy đủ logic lọc &amp; chọn ứng viên theo BR</td>
+            <td>Không bỏ qua task cốt lõi hay giả định ngẫu nhiên</td>
+          </tr>
+          <tr>
+            <td><strong>Human-in-the-loop</strong></td>
+            <td>Con người đọc hiểu luồng code AI sinh ra trước khi chạy</td>
+            <td>Giải trình được logic từng hàm khi phản biện</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Slide 5: Testing Strategy (WB-3 Step 4) -->
+    <section class="slide">
+      <span class="badge">Phase 3 — WB-3 (Step 4: Verification)</span>
+      <h2>Chiến lược Kiểm thử: Regression + Ánh xạ AC</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>🛡️ Regression Test (Hệ thống cũ)</h3>
+          <ul>
+            <li>Chạy lại toàn bộ bộ test sẵn có của MedBook.</li>
+            <li>Đảm bảo <strong>100% Pass</strong>, không làm hỏng các tính năng đặt lịch cũ.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>🎯 Functional Test (Ánh xạ từ AC)</h3>
+          <ul>
+            <li>Mỗi test case gắn trực tiếp với <strong>Acceptance Criteria (AC)</strong>, không viết test hùa theo code.</li>
+            <li>Bao phủ cả <strong>Happy Path</strong> lẫn <strong>Exception Path</strong> (hết hạn offer, trùng lịch, tranh chấp đồng thời).</li>
+          </ul>
+        </div>
+      </div>
+      <div class="highlight-box warn">
+        <strong>Nguyên tắc:</strong> AI Code Review (Step 5) + Quality Gate Checklist (Step 6) phải đạt <strong>PASS</strong> trước khi Demo.
+      </div>
+    </section>
+
+    <!-- Slide 6: Demo Scenario -->
+    <section class="slide">
+      <span class="badge">Live Demo</span>
+      <h2>Kịch bản Demo End-to-End: Dynamic Rescheduling</h2>
+      <div class="flow">
+        <div class="flow-step"><div class="num">Bước 1</div><div class="title">Staff tạo slot khám</div></div>
+        <div class="arrow">→</div>
+        <div class="flow-step"><div class="num">Bước 2</div><div class="title">BN A đặt &amp; BN B vào Waitlist</div></div>
+        <div class="arrow">→</div>
+        <div class="flow-step"><div class="num">Bước 3</div><div class="title">BN A hủy lịch</div></div>
+        <div class="arrow">→</div>
+        <div class="flow-step"><div class="num">Bước 4</div><div class="title">Hệ thống tự gửi Offer cho B</div></div>
+        <div class="arrow">→</div>
+        <div class="flow-step"><div class="num">Bước 5</div><div class="title">BN B Accept &amp; Xác nhận</div></div>
+      </div>
+      <div class="highlight-box">
+        <strong>Kiểm chứng trực tiếp:</strong> Trạng thái slot, danh sách chờ, thứ tự ưu tiên (đích danh vs. bất kỳ) và xử lý khi Offer hết hạn.
+      </div>
+    </section>
+  </div>
+
+  <div class="controls">
+    <button class="btn" id="prevBtn" onclick="changeSlide(-1)">← Trước</button>
+    <span class="counter" id="counter">1 / 6</span>
+    <button class="btn" id="nextBtn" onclick="changeSlide(1)">Tiếp →</button>
+  </div>
+
+  <script>
+    let current = 0;
+    const slides = document.querySelectorAll('.slide');
+    const progress = document.getElementById('progress');
+    const counter = document.getElementById('counter');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+
+    function updateUI() {
+      slides.forEach((s, i) => s.classList.toggle('active', i === current));
+      progress.style.width = ((current + 1) / slides.length) * 100 + '%';
+      counter.textContent = `${current + 1} / ${slides.length}`;
+      prevBtn.disabled = current === 0;
+      nextBtn.disabled = current === slides.length - 1;
+    }
+
+    function changeSlide(dir) {
+      const next = current + dir;
+      if (next >= 0 && next < slides.length) {
+        current = next;
+        updateUI();
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') changeSlide(1);
+      if (e.key === 'ArrowLeft') changeSlide(-1);
+    });
+
+    updateUI();
+  </script>
+</body>
+</html>

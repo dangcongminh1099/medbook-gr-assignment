@@ -78,7 +78,7 @@ Các story dưới đây **mô tả chức năng đang có**, viết ngược t�
 
 | AC | Loại | Given | When | Then | BR | Kiểm chứng |
 | --- | --- | --- | --- | --- | --- | --- |
-| **HT-AC-05.1** | Happy | An có lịch | Mở "Lịch của tôi" | Thấy lịch của mình, mới nhất trước, mỗi lịch kèm bác sĩ, chuyên khoa, phòng, hình thức, nhãn trạng thái (Chờ xác nhận / Đã xác nhận / Đã hủy) | HT-BR-11 | `Probe`, `UI` |
+| **HT-AC-05.1** | Happy | An có lịch | Mở "Lịch của tôi" | Thấy lịch của mình, mới nhất trước (ngày mới nhất trước; trong cùng một ngày giờ muộn trước — quyết định của Human 2026-12-16, HT-GAP-24), mỗi lịch kèm bác sĩ, chuyên khoa, phòng, hình thức, nhãn trạng thái (Chờ xác nhận / Đã xác nhận / Đã hủy) | HT-BR-11 | `Probe`, `UI` |
 | **HT-AC-05.2** | Exception | Bệnh nhân chưa có lịch | Mở "Lịch của tôi" | Giao diện hiện "Bạn chưa có lịch hẹn nào. Chọn một bác sĩ để bắt đầu." | HT-BR-11 | `UI` |
 | **HT-AC-05.3** | Alternative | Có lịch đã hủy | Xem chỉ số "Lịch của tôi" | Số hiển thị **không** tính lịch đã hủy | — | `UI` (`patient.js:110–113`) |
 
@@ -98,7 +98,7 @@ Các story dưới đây **mô tả chức năng đang có**, viết ngược t�
 | AC | Loại | Given | When | Then | BR | Kiểm chứng |
 | --- | --- | --- | --- | --- | --- | --- |
 | **HT-AC-07.1** | Happy | Staff đăng nhập | Xem lịch hẹn (mặc định ngày hôm nay) | Thấy lịch của ngày đó kèm tên, số điện thoại bệnh nhân, bác sĩ, phòng, hình thức, trạng thái | HT-BR-11 | `Probe`, `UI` |
-| **HT-AC-07.2** | Alternative | Không chọn ngày | Gọi danh sách | Trả mọi lịch, mới nhất trước | HT-BR-11 | `Probe` |
+| **HT-AC-07.2** | Alternative | Không chọn ngày | Gọi danh sách | Trả mọi lịch, mới nhất trước; giao diện hiển thị cùng thứ tự, kể cả trong cùng một ngày (HT-GAP-24) | HT-BR-11 | `Probe`, `UI` |
 | **HT-AC-07.3** | Exception | Người dùng là bệnh nhân | Gọi danh sách của staff | Từ chối 403 "Không đủ quyền" | HT-BR-03 | `Test` :59–65 |
 | **HT-AC-08.1** | Happy | Lịch 1 đang chờ | Staff xác nhận | 200; lịch thành đã xác nhận | HT-BR-10 | `Test` :105–114 |
 | **HT-AC-08.2** | Exception | Lịch đã hủy | Xác nhận | 409 "Chỉ xác nhận được lịch đang chờ xác nhận" | HT-BR-10 | `Probe` |

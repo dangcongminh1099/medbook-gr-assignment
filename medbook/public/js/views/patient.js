@@ -115,6 +115,7 @@ export async function loadMyAppointments() {
   const list = el("myAppointments");
   renderRail(list, appointments, {
     emptyText: "Bạn chưa có lịch hẹn nào. Chọn một bác sĩ để bắt đầu.",
+    order: "desc", // lịch hẹn: mới nhất trước, kể cả trong cùng một ngày (HT-AC-05.1, 07.2)
     row: (item) => ({
       state:
         item.status === "cancelled"

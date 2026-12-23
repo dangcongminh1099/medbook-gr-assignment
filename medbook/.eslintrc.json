@@ -12,11 +12,21 @@
   },
   "ignorePatterns": [
     "node_modules/",
-    "coverage/"
+    "coverage/",
+    "test-results/",
+    "playwright-report/"
   ],
   "rules": {
-    "no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
+    "no-unused-vars": [
+      "error",
+      {
+        "argsIgnorePattern": "^_"
+      }
+    ],
     "no-undef": "error",
-    "semi": ["error", "always"]
+    "semi": [
+      "error",
+      "always"
+    ]
   }
 }

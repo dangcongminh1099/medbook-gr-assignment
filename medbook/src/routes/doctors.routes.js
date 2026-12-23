@@ -2,6 +2,7 @@ const express = require("express");
 const doctorRepository = require("../repositories/doctorRepository");
 const slotRepository = require("../repositories/slotRepository");
 const slotService = require("../services/slotService");
+const offerService = require("../services/offerService");
 const { demoAuth } = require("../middleware/demoAuth");
 const { requireRole } = require("../middleware/requireRole");
 const { toInt } = require("../utils/validate");
@@ -65,7 +66,19 @@ router.post("/slots", demoAuth, requireRole("staff"), async (req, res, next) => 
 
 router.put("/slots/:id", demoAuth, requireRole("staff"), async (req, res, next) => {
   try {
-    res.json({ data: await slotService.updateSlot({ id: req.params.id, ...req.body }) });
+    // Id thực sự được cập nhật: body.id ghi đè path (HT-GAP-07).
+    const targetId = req.body && "id" in req.body ? req.body.id : req.params.id;
+    const before = await slotRepository.findDetailedById(toInt(targetId));
+    const updated = await slotService.updateSlot({ id: req.params.id, ...req.body });
+    // Hook sau commit chỉ khi slot chuyển booked → available (FR-006); sửa giờ slot đã khả dụng thì không.
+    if (before && before.status === "booked" && updated && updated.status === "available") {
+      try {
+        await offerService.triggerForSlot(updated.id);
+      } catch (error) {
+        console.error(error);
+      }
+    }
+    res.json({ data: updated });
   } catch (error) {
     next(error);
   }

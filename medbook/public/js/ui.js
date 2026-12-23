@@ -105,23 +105,30 @@ function rowHtml(item, { state = "", body }) {
  * Vẽ danh sách vào `node`.
  * `row(item)` trả về `{ state, body }`: state là lớp CSS của chấm trên trục,
  * body là nội dung bên trong thẻ.
+ * `order` là thứ tự giờ TRONG một ngày (nhóm ngày giữ nguyên thứ tự của `items`):
+ *   - "asc"  (mặc định): giờ tăng dần — danh sách khung giờ để chọn (HT-AC-03.1).
+ *   - "desc": giờ giảm dần — danh sách lịch hẹn "mới nhất trước" (HT-AC-05.1, 07.2).
  */
-export function renderRail(node, items, { row, emptyText }) {
+export function renderRail(node, items, { row, emptyText, order = "asc" }) {
   if (!items.length) {
     node.innerHTML = empty(emptyText);
     return;
   }
 
+  const direction = order === "desc" ? -1 : 1;
+
   node.innerHTML = groupByDate(items)
     .map(([date, group]) => {
-      // Trong một ngày luôn đọc xuôi theo giờ — thứ tự này cũng là điều kiện
-      // để đặt đúng chỗ vạch "Bây giờ".
-      const list = [...group].sort((a, b) => a.startTime.localeCompare(b.startTime));
+      const list = [...group].sort((a, b) => direction * a.startTime.localeCompare(b.startTime));
       const rows = list.map((item) => rowHtml(item, row(item)));
 
       if (isToday(date)) {
+        // Vạch "Bây giờ" đứng giữa phần "đã qua" và "sắp tới", tính theo đúng chiều của danh sách.
         const now = currentTime();
-        const next = list.findIndex((item) => item.startTime > now);
+        const next =
+          direction === 1
+            ? list.findIndex((item) => item.startTime > now)
+            : list.findIndex((item) => item.startTime <= now);
         const marker = `<li class="rail-now"><span>Bây giờ ${now}</span></li>`;
         rows.splice(next === -1 ? rows.length : next, 0, marker);
       }

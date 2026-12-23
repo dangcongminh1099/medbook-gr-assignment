@@ -1,5 +1,27 @@
+# Dependencies
 node_modules/
-.DS_Store
+
+# Biến môi trường thật (chỉ commit .env.example)
 .env
-.env.local
+.env.*
+!.env.example
+
+# Log
 *.log
+
+# Kết quả test (sinh tự động)
+test-results/
+playwright-report/
+blob-report/
+coverage/
+
+# Hệ điều hành / editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+
+# Cấu hình Claude Code cá nhân (skills dùng chung vẫn được commit)
+.claude/settings.local.json

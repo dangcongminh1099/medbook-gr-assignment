@@ -1,0 +1,22 @@
+#!/bin/sh
+# Chặn `git push` nếu chức năng cũ bị hỏng — chạy cùng các cổng với CI (trừ E2E và Docker cho nhanh).
+# Cài một lần:  npm run hooks:install
+# (Nếu gốc git là thư mục cha của medbook/, dùng: git config core.hooksPath medbook/.githooks)
+
+cd "$(dirname "$0")/.." || exit 1
+
+if [ -z "$DATABASE_URL" ]; then
+  echo "✋ pre-push: chưa đặt DATABASE_URL."
+  echo "   Test sẽ TRUNCATE mọi bảng — hãy trỏ tới DB test riêng, ví dụ:"
+  echo '   export DATABASE_URL="postgres://medbook:medbook@localhost:55432/medbook_test"'
+  exit 1
+fi
+
+echo "▶ pre-push: lint → cổng truy vết → toàn bộ test (cũ + hồi quy + mới)"
+npm run --silent lint && npm run --silent test:trace && npm test
+status=$?
+if [ $status -ne 0 ]; then
+  echo "❌ pre-push: có test đỏ — chức năng cũ có thể đã bị phá. Sửa trước khi push."
+  exit $status
+fi
+echo "✅ pre-push: tất cả xanh."

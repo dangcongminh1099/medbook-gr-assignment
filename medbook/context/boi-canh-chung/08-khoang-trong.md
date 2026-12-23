@@ -37,8 +37,9 @@
 | **HT-GAP-21** | **High** | Lệch tài liệu | **Đề bài WB-2 mô tả hiện trạng có những thứ hệ thống không có** — xem bảng ở §2 | so sánh đề bài với code | Xem R-17 ở `WB-2/bai-nop/01-yeu-cau/06-ra-soat-yeu-cau.md` |
 | **HT-GAP-22** | Low | Lỗi | **Lỗi cú pháp JSON trả thông báo tiếng Anh** của bộ phân tích | `Probe` | — |
 | **HT-GAP-23** | **Medium** | Rủi ro | **Múi giờ.** PostgreSQL và ứng dụng chạy **UTC**; `slots.date` và giờ không kèm múi giờ. Giờ do staff nhập (giờ địa phương) sẽ bị so với `now()` UTC ⇒ mọi phép tính "còn bao lâu tới giờ khám" lệch bằng độ lệch múi giờ (UTC+7 ⇒ 7 giờ). Lọc "từ hôm nay" theo ngày UTC lệch một ngày so với ô ngày mặc định của giao diện (giờ máy người dùng) trong 00:00–07:00 giờ địa phương | Kiểm `show timezone` = UTC; `pool.js`; `api.js:6–10`; `slotRepository.js:26, 41` | **Ảnh hưởng trực tiếp BR-06 (hạn trả lời) và BR-16 (thời gian tối thiểu trước giờ khám):** hai luật này so sánh `date + start_time` với thời điểm hiện tại. Cần quyết định múi giờ chuẩn của dữ liệu trước khi hiện thực |
+| **HT-GAP-24** | Low | Lỗi · **Đã sửa** | **Giao diện đảo thứ tự lịch hẹn trong cùng một ngày.** API trả mới nhất trước (`date desc, start_time desc`), nhưng `ui.js` `renderRail` sắp lại từng nhóm ngày theo giờ **tăng dần** ⇒ "Lịch của tôi" và danh sách lịch hẹn của staff hiện giờ sớm trước, trái HT-AC-05.1 / 07.2. **Human quyết định 2026-12-16: "mới nhất trước" là đúng** ⇒ đã sửa: `renderRail` nhận `order: "desc"` cho hai danh sách lịch hẹn (danh sách khung giờ vẫn tăng dần), vạch "Bây giờ" tính theo chiều giảm dần | Phát hiện khi viết test hồi quy E2E · `ui.js` `renderRail`, `patient.js`, `staff.js` · test `patient.spec.js`, `staff.spec.js` (HT-AC-05.1, 07.2) | Danh sách đề xuất / hàng chờ mới nên dùng lại `renderRail` với thứ tự tường minh |
 
-**Thống kê:** 23 mục — High: 3 (01, 03, 21) + 1 "cao nếu lên thật" (12) · Medium: 10 · Low: 9. Đã tái hiện thật: 13 mục (`Probe`).
+**Thống kê:** 24 mục (HT-GAP-24 thêm 2026-12-16, đã sửa) — High: 3 (01, 03, 21) + 1 "cao nếu lên thật" (12) · Medium: 10 · Low: 9. Đã tái hiện thật: 13 mục (`Probe`).
 
 ---
 

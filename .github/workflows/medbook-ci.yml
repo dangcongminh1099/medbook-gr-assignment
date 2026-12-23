@@ -1,0 +1,174 @@
+# BẢN CHO GỐC REPO KHÓA HỌC — sinh từ medbook/.github/workflows/ci.yml (sửa bản đó rồi sinh lại).
+# GitHub chỉ đọc workflow ở .github/ của GỐC repo; nếu bạn git init ngay trong medbook/ thì dùng bản trong medbook/.
+#
+# CI — chạy LẠI TOÀN BỘ test của chức năng cũ mỗi khi có thay đổi.
+#
+# Mọi push (mọi nhánh) và mọi Pull Request đều phải qua "Regression gate".
+# Bật branch protection cho main với required status check = "Regression gate"
+# ⇒ không ai merge được code của tính năng mới nếu làm hỏng chức năng cũ.
+#
+#   static ──┬── regression-api   (14 test gốc + bộ hồi quy API, PostgreSQL thật)
+#            ├── regression-e2e   (Playwright, giao diện thật)
+#            └── docker-smoke     (docker compose up + /health)
+#                      └── Regression gate  ← check bắt buộc
+
+name: CI (medbook)
+
+on:
+  push:
+    branches: ["**"]
+    paths: ["medbook/**", ".github/workflows/**"]
+  pull_request:
+    paths: ["medbook/**", ".github/workflows/**"]
+  workflow_dispatch:
+  schedule:
+    - cron: "0 19 * * *" # 02:00 giờ Việt Nam — bắt lỗi phụ thuộc ngày/giờ (seed dùng current_date)
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_ENV: test
+  DEMO_AUTH_ENABLED: "true"
+  DATABASE_URL: postgres://medbook:medbook@localhost:5432/medbook_test
+  OFFER_TTL_MINUTES: 15
+
+defaults:
+  run:
+    working-directory: medbook
+
+jobs:
+  static:
+    name: Lint + cổng truy vết AC/BR
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: medbook/package-lock.json
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Cổng truy vết — mọi AC/BR của chức năng cũ phải có test, không test nào bị xóa/skip
+        run: npm run test:trace
+      - name: Lưu ma trận truy vết
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: traceability
+          path: medbook/test-results/traceability.md
+          if-no-files-found: ignore
+
+  regression-api:
+    name: Hồi quy API (test gốc + test hồi quy)
+    needs: static
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: medbook
+          POSTGRES_PASSWORD: medbook
+          POSTGRES_DB: medbook_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U medbook -d medbook_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: medbook/package-lock.json
+      - run: npm ci
+      - name: Migration smoke (migrate + seed)
+        run: |
+          npm run db:migrate
+          npm run db:seed
+      - name: Chạy TOÀN BỘ test (test gốc + hồi quy + test của tính năng mới) kèm độ phủ code
+        run: npm run test:coverage
+
+  regression-e2e:
+    name: Hồi quy giao diện (Playwright)
+    needs: static
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: medbook
+          POSTGRES_PASSWORD: medbook
+          POSTGRES_DB: medbook_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U medbook -d medbook_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: medbook/package-lock.json
+      - run: npm ci
+      - name: Cài trình duyệt Chromium cho Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Chạy E2E
+        run: npm run test:e2e
+      - name: Lưu báo cáo Playwright (xem trace khi test đỏ)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            medbook/playwright-report/
+            medbook/test-results/
+          retention-days: 7
+
+  docker-smoke:
+    name: Docker smoke (/health)
+    needs: static
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker compose up
+        run: docker compose up --build -d
+      - name: Chờ /health trả 200
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:4300/health; then echo; exit 0; fi
+            sleep 2
+          done
+          docker compose logs app
+          exit 1
+      - name: Dọn dẹp
+        if: always()
+        run: docker compose down -v
+
+  regression-gate:
+    name: Regression gate
+    if: always()
+    needs: [static, regression-api, regression-e2e, docker-smoke]
+    runs-on: ubuntu-latest
+    # Job này không checkout code ⇒ không có thư mục medbook/; chạy ở thư mục gốc.
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - name: Mọi job hồi quy phải xanh
+        run: |
+          echo "static=${{ needs.static.result }} api=${{ needs.regression-api.result }} e2e=${{ needs.regression-e2e.result }} docker=${{ needs.docker-smoke.result }}"
+          test "${{ needs.static.result }}" = "success"
+          test "${{ needs.regression-api.result }}" = "success"
+          test "${{ needs.regression-e2e.result }}" = "success"
+          test "${{ needs.docker-smoke.result }}" = "success"

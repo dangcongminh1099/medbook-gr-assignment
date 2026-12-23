@@ -54,6 +54,39 @@ async function migrate() {
       on appointments(slot_id)
       where status in ('booked', 'confirmed');
 
+    create table if not exists waitlist_entries (
+      id serial primary key,
+      patient_id integer not null references patients(id),
+      specialization_id integer not null references specializations(id),
+      doctor_id integer references doctors(id),
+      priority varchar(10) not null check (priority in ('urgent', 'high', 'normal')),
+      status varchar(20) not null default 'waiting' check (status in ('waiting', 'left', 'fulfilled')),
+      created_at timestamptz not null default now()
+    );
+
+    create unique index if not exists one_active_waitlist_entry
+      on waitlist_entries(patient_id, specialization_id, coalesce(doctor_id, 0))
+      where status = 'waiting';
+
+    create table if not exists appointment_offers (
+      id serial primary key,
+      slot_id integer not null references slots(id),
+      waitlist_entry_id integer not null references waitlist_entries(id),
+      patient_id integer not null references patients(id),
+      status varchar(20) not null default 'pending'
+        check (status in ('pending', 'accepted', 'declined', 'expired', 'superseded')),
+      created_at timestamptz not null default now(),
+      expires_at timestamptz not null
+    );
+
+    create unique index if not exists one_pending_offer_per_slot
+      on appointment_offers(slot_id)
+      where status = 'pending';
+
+    create unique index if not exists one_pending_offer_per_patient
+      on appointment_offers(patient_id)
+      where status = 'pending';
+
   `);
 }
 

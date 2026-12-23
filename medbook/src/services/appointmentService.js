@@ -55,6 +55,7 @@ async function cancelAppointment({ appointmentId, user }) {
   const id = toInt(appointmentId);
 
   const client = await getClient();
+  let cancelledSlotId = null;
   try {
     await client.query("begin");
     const appointment = await appointmentRepository.findForUpdate(client, id);
@@ -66,6 +67,7 @@ async function cancelAppointment({ appointmentId, user }) {
       throw httpError(409, "Lịch hẹn đã bị hủy");
     }
 
+    cancelledSlotId = appointment.slot_id;
     await appointmentRepository.updateStatus(client, id, "cancelled");
     await slotRepository.updateStatus(client, appointment.slot_id, "available");
     await client.query("commit");
@@ -74,6 +76,15 @@ async function cancelAppointment({ appointmentId, user }) {
     throw error;
   } finally {
     client.release();
+  }
+
+  if (cancelledSlotId) {
+    try {
+      const waitingListService = require("./waitingListService");
+      await waitingListService.triggerOfferForSlot(cancelledSlotId);
+    } catch (err) {
+      console.error("Lỗi kích hoạt danh sách chờ:", err.message);
+    }
   }
 
   return appointmentRepository.findDetailedById(id);

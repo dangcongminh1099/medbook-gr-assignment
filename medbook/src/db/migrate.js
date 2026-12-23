@@ -54,6 +54,43 @@ async function migrate() {
       on appointments(slot_id)
       where status in ('booked', 'confirmed');
 
+    alter table slots drop constraint if exists slots_status_check;
+    alter table slots add constraint slots_status_check
+      check (status in ('available', 'booked', 'offered'));
+
+    create table if not exists waiting_list_entries (
+      id serial primary key,
+      patient_id integer not null references patients(id),
+      specialty varchar(120) not null,
+      doctor_id integer references doctors(id),
+      desired_date date not null,
+      visit_type varchar(20) check (visit_type in ('in_person', 'online')),
+      priority varchar(20) not null default 'normal' check (priority in ('urgent', 'priority', 'normal')),
+      status varchar(20) not null default 'waiting' check (status in ('waiting', 'offered', 'booked', 'cancelled')),
+      created_at timestamptz not null default now(),
+      updated_at timestamptz not null default now()
+    );
+
+    create unique index if not exists one_active_waiting_per_patient_day
+      on waiting_list_entries(patient_id, desired_date)
+      where status in ('waiting', 'offered');
+
+    create table if not exists waiting_list_offers (
+      id serial primary key,
+      entry_id integer not null references waiting_list_entries(id),
+      slot_id integer not null references slots(id),
+      patient_id integer not null references patients(id),
+      attempt_no integer not null default 1,
+      status varchar(20) not null default 'pending' check (status in ('pending', 'accepted', 'rejected', 'expired', 'cancelled')),
+      expires_at timestamptz not null,
+      created_at timestamptz not null default now(),
+      responded_at timestamptz
+    );
+
+    create unique index if not exists one_pending_offer_per_slot
+      on waiting_list_offers(slot_id)
+      where status = 'pending';
+
   `);
 }
 

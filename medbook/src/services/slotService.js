@@ -16,13 +16,20 @@ async function listManageableSlots({ date }) {
 }
 
 async function createSlot({ doctorId, date, startTime, endTime }) {
-  return slotRepository.createSlot({
+  const created = await slotRepository.createSlot({
     doctorId: toInt(required(doctorId, "doctorId")),
     date: required(date, "date"),
     startTime: required(startTime, "startTime"),
     endTime: required(endTime, "endTime"),
     status: "available",
   });
+  try {
+    const waitingListService = require("./waitingListService");
+    await waitingListService.triggerOfferForSlot(created.id);
+  } catch (err) {
+    console.error("Lỗi kích hoạt danh sách chờ:", err.message);
+  }
+  return created;
 }
 
 async function updateSlot({ id, startTime, endTime, status }) {

@@ -20,6 +20,12 @@ import {
   renderSlotDoctorOptions,
   loadStaffAppointments,
 } from "./views/staff.js";
+import {
+  bindWaitingListEvents,
+  loadPatientWaitingList,
+  loadStaffWaitingList,
+  loadWaitingListOptions,
+} from "./views/waitingListView.js";
 
 /* ─────────────────────────────  Giao diện sáng / tối  ───────────────────────────── */
 
@@ -88,9 +94,9 @@ function renderUserShell() {
 async function loadAll() {
   el("apiStatus").textContent = "Đang đồng bộ";
   if (state.user.role === "patient") {
-    await Promise.all([loadDoctors(), loadMyAppointments()]);
+    await Promise.all([loadDoctors(), loadMyAppointments(), loadPatientWaitingList()]);
   } else {
-    await Promise.all([loadStaffAppointments(), loadManageSlots()]);
+    await Promise.all([loadStaffAppointments(), loadManageSlots(), loadStaffWaitingList()]);
   }
   el("apiStatus").textContent = "Đã kết nối";
 }
@@ -102,6 +108,7 @@ async function loadAfterLogin() {
   }
   await loadSpecializations();
   await loadDoctors();
+  await loadWaitingListOptions();
   renderSlotDoctorOptions();
   await loadAll();
 }
@@ -136,6 +143,7 @@ function bindEvents() {
   el("refreshManageSlots").addEventListener("click", guard(loadManageSlots));
   el("slotForm").addEventListener("submit", guard(createSlot));
 
+  bindWaitingListEvents();
   window.addEventListener("medbook:reload", guard(loadAll));
 }
 

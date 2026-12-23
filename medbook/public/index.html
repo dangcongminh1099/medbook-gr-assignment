@@ -198,6 +198,40 @@
             </header>
             <div id="myAppointments" class="rail-wrap"></div>
           </section>
+
+          <section id="waitingListPanel" class="panel">
+            <header class="panel-head">
+              <div>
+                <h2>Danh sách chờ khám</h2>
+                <p>Theo dõi đề xuất khung giờ trống hoặc đăng ký chờ khi hết lịch.</p>
+              </div>
+              <button id="refreshPatientWaitingList" class="btn btn--quiet" type="button">Tải lại</button>
+            </header>
+            <div id="patientWaitingOffers"></div>
+            <div id="patientWaitingList" class="rail-wrap" style="margin-bottom: 1rem;"></div>
+            <form id="waitingListForm" class="controls" style="flex-wrap: wrap; gap: 0.75rem; align-items: flex-end;">
+              <label class="field">
+                <span class="field-label">Chuyên khoa *</span>
+                <select id="wlSpecialty" required></select>
+              </label>
+              <label class="field">
+                <span class="field-label">Ngày mong muốn *</span>
+                <input id="wlDate" type="date" required />
+              </label>
+              <label class="field">
+                <span class="field-label">Bác sĩ (tùy chọn)</span>
+                <select id="wlDoctor"></select>
+              </label>
+              <label class="field">
+                <span class="field-label">Hình thức khám</span>
+                <select id="wlVisitType">
+                  <option value="in_person" selected>Trực tiếp</option>
+                  <option value="online">Online</option>
+                </select>
+              </label>
+              <button type="submit" class="btn btn--primary">Đăng ký chờ</button>
+            </form>
+          </section>
         </section>
 
         <!-- ───────────  NHÂN VIÊN  ─────────── -->
@@ -257,8 +291,37 @@
               <div id="manageSlots" class="rail-wrap"></div>
             </section>
           </div>
+
+          <section id="staffWaitingListPanel" class="panel">
+            <header class="panel-head">
+              <div>
+                <h2>Điều phối danh sách chờ</h2>
+                <p>Nâng mức ưu tiên y tế, gán khung giờ trống hoặc hủy đề xuất.</p>
+              </div>
+              <button id="refreshStaffWaitingList" class="btn btn--quiet" type="button">Tải lại</button>
+            </header>
+            <div id="staffWaitingList" class="rail-wrap"></div>
+          </section>
         </section>
       </main>
+    </div>
+
+    <div id="offerModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="offerModalTitle"
+      style="position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 1rem;">
+      <div class="panel" style="max-width: 480px; width: 100%; margin: 0;">
+        <header class="panel-head">
+          <div>
+            <h2 id="offerModalTitle">Có khung giờ khám trống dành cho bạn!</h2>
+            <p>Vui lòng phản hồi trước khi hết hạn giữ chỗ.</p>
+          </div>
+        </header>
+        <div id="offerModalBody" style="margin-bottom: 1rem; line-height: 1.6;"></div>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end;">
+          <button id="offerModalLater" type="button" class="btn btn--quiet">Để sau</button>
+          <button id="offerModalReject" type="button" class="btn btn--quiet">Từ chối</button>
+          <button id="offerModalAccept" type="button" class="btn btn--primary">Đồng ý đặt lịch</button>
+        </div>
+      </div>
     </div>
 
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>

@@ -11,7 +11,7 @@
 | 1 | Làm rõ yêu cầu ban đầu, chạy `/speckit-specify` tạo `spec.md` & `/speckit-clarify` chốt toàn bộ câu hỏi | `01-feature-brief.md`, `01-clarification-questions.md`, `specs/002-.../spec.md` | ✅ Xong |
 | 1.5 | BA Review `spec.md` do AI sinh (kiểm tra US, AC, BR, lỗ hổng & tuân thủ Hiến pháp) | `02-ai-errors-log.md` | ✅ Xong |
 | 2 | Phân tích Business context (chốt qua `01-clarification-questions.md` & `02-ai-errors-log.md`) | `spec.md` (Clarifications & `ERR-01..08`) | ✅ Xong |
-| 3 | Thiết kế, đóng gói Architecture Context & rà soát `/speckit-checklist` (đạt 15/15 sau khi chốt `CHK014`–`CHK015`) | `plan.md`, `research.md`, `data-model.md`, `contracts/`, `04-architecture-blueprint.md`, `documentation-review.md` | ✅ Xong |
+| 3 | Thiết kế, đóng gói Architecture Context, `/speckit-checklist` (15/15), BA/SA Review & UI/UX Frontend Review | `plan.md`, `04-architecture-blueprint.md`, `documentation-review.md`, `03-requirement-review-notes.md`, `04-front-end-review.md` | ✅ Xong |
 | 4 | Bóc tách tasks & triển khai (`/speckit-tasks`, `/speckit-implement`) | `tasks.md` | ⏳ Tiếp theo |
 
 ```mermaid
@@ -126,6 +126,7 @@ flowchart LR
 - Đóng gói toàn bộ 5 đầu ra của `/speckit-plan` (`plan.md`, `research.md`, `data-model.md`, `contracts/reservations-api.md`, `quickstart.md`) thành một tài liệu kiến trúc thống nhất [04-architecture-blueprint.md](./04-architecture-blueprint.md): gồm 5 sơ đồ Mermaid (Component, Sequence, Lock Hierarchy, ER, State Diagram), đánh giá công nghệ, ma trận trade-off 4 trục, bảng hợp đồng 5 endpoint mới + guard endpoint cũ, bản đồ thay đổi mã nguồn, cấu hình env và 7 rủi ro (`R-01` → `R-07`).
 - Chạy `/speckit-checklist` rà soát chéo toàn bộ tài liệu ([documentation-review.md](../../../specs/002-booking-reservation-expiration/checklists/documentation-review.md)): ban đầu đạt `13/15`, chốt dứt khoát **`CHK014`** (`POST /api/appointments` trả `409` cho mọi trường hợp có `reservation` hiệu lực kể cả chủ giữ chỗ + giải trình vào *Complexity Tracking* của `plan.md` + 3 ca test) và **`CHK015`** (chốt nguyên văn thông báo `409` của `PUT /api/slots/:id` khớp `FR-012`) ⇒ đạt **15/15** hoàn chỉnh.
 - Thực hiện **BA & SA Review tổng thể** ([03-requirement-review-notes.md](./03-requirement-review-notes.md)) và cập nhật `REV-01` → `REV-03`: bổ sung guard `triggerForSlot`, quy tắc `status = 'active' AND expires_at > now()` cho mọi guard, và thứ tự ưu tiên validate 7 bước ở `POST /api/reservations`.
+- Thực hiện **UI/UX & Frontend Review** ([04-front-end-review.md](./04-front-end-review.md)) đối chiếu `spec.md` với `public/index.html`, `patient.js`, `staff.js`, `waitlist.js`: xác nhận đủ nguồn dữ liệu (`patientPhone` lấy từ API `reservations` vì `/api/me` không có `phone`) và ghi nhận **6 điểm UX/FE (`FE-01` → `FE-06`)** cần xử lý khi bóc task (vị trí & auto-scroll thẻ Bước 2, pre-fill `#appointmentType`, giữ trạng thái hết hạn trên client khi hết `00:00`, làm mờ slot sát giờ `<= 30p`, trừ `activeReservation` ở `availableSlotMetric`, lưu ý `tests/e2e/patient.spec.js`).
 
 **Điểm chính (dùng cho slide)**
 - **Data model:** Bảng `reservations` riêng + 2 partial unique index (`slot_id`, `patient_id` khi `status = 'active'`), giữ nguyên `slots.status`.

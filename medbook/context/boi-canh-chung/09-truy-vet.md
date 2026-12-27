@@ -1,10 +1,10 @@
 # Hiện trạng · 09 — Truy vết: quy tắc ↔ code ↔ test
 
-> **Mã:** CTX-HT-09 · **Phiên bản:** v0.1 · **Ngày:** 2026-09-28
-> **Trạng thái:** Bối cảnh chung cho WB-1 → WB-5 · suy ngược từ code · không phải sản phẩm nộp, không cần duyệt
-> **Nguồn:** `02` → `08` của bộ này, `tests/api.test.js`
+> **Mã:** CTX-HT-09 · **Phiên bản:** v0.2 · **Cập nhật:** 2026-12-25 (từ v0.1 ngày 2026-09-28)
+> **Trạng thái:** Bối cảnh chung hiện hành · suy ngược từ code `medbook/`
+> **Nguồn:** `02` → `08` của bộ này, `tests/api.test.js`, `tests/regression/*.test.js`, `tests/e2e/*.spec.js`, `tests/waitlist.test.js`, `scripts/check-traceability.js`
 
-Mục đích: cho biết **quy tắc nào đang được test bảo vệ, quy tắc nào chưa**. Đây là thông tin cần trước khi thay đổi hệ thống: điều kiện "14 test cũ vẫn xanh" chỉ bảo vệ phần có test.
+Mục đích: cho biết **quy tắc nào đang được test bảo vệ**. Sau khi bổ sung bộ hồi quy (`tests/regression/` + `tests/e2e/`) và tính năng danh sách chờ (`tests/waitlist.test.js`), `npm run test:trace` xác nhận **54/54 HT-AC** và **16/16 HT-BR** đều đã có test bảo vệ (107 test API hồi quy + 34 test E2E + 14 test gốc + 33 test waitlist).
 
 ---
 
@@ -29,7 +29,16 @@ Mục đích: cho biết **quy tắc nào đang được test bảo vệ, quy t�
 | HT-BR-15 Sửa slot | `slotService.js:28–49` | :152, :163 | HT-AC-12.2 → 12.5 | ⚠️ Một phần |
 | HT-BR-16 Chặn giờ | như trên | :191 | HT-AC-12.1 | ✅ |
 
-**Tổng:** ✅ 4 · ⚠️ 9 · ❌ 3 trong 16 quy tắc.
+**Tổng (bộ 14 test gốc `tests/api.test.js`):** ✅ 4 · ⚠️ 9 · ❌ 3 trong 16 quy tắc.
+**Tổng hiện tại (khi cộng thêm `tests/regression/` + `tests/e2e/`):** ✅ **16/16 HT-BR** và **54/54 HT-AC** được phủ đầy đủ, kiểm chứng tự động qua `npm run test:trace` (`test-results/traceability.md`).
+
+### Bổ sung: Bộ kiểm thử ngoài 14 test gốc
+
+| Bộ test | Số test | Phạm vi |
+| --- | ---: | --- |
+| `tests/regression/*.test.js` (6 file) | 107 | Phủ toàn bộ 16 endpoint gốc, HT-BR-01..16 và HT-AC API |
+| `tests/e2e/*.spec.js` (5 file) | 34 | Kiểm thử giao diện Playwright (auth, patient, staff, theme, timezone) |
+| `tests/waitlist.test.js` | 33 | Phủ `WL-BR-*`, `OF-BR-*`, 8 endpoint waitlist/offers và test đồng thời |
 
 ## 2. Từng test bảo vệ điều gì
 

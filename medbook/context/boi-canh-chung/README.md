@@ -1,14 +1,14 @@
-# Bối cảnh chung — MedBook đầu Day 1, suy ngược từ code
+# Bối cảnh chung — MedBook (hiện trạng mới nhất từ code)
 
-> **Mã:** CTX-HT · **Phiên bản:** v0.1 · **Ngày:** 2026-09-28
-> **Trạng thái:** Bối cảnh chung cho WB-1 → WB-5 · suy ngược từ code · không phải sản phẩm nộp, không cần duyệt
-> **Nguồn:** `WB-1-…/source-code/` (bản Day 1: chưa có danh sách chờ; code giống hệt ở cả 5 WB) · ứng dụng đang chạy · các lần chạy thử
+> **Mã:** CTX-HT · **Phiên bản:** v0.2 · **Cập nhật:** 2026-12-25 (từ bản Day 1 v0.1 ngày 2026-09-28)
+> **Trạng thái:** Bối cảnh chung hiện hành · suy ngược từ code thực tế trong `medbook/` · không phải sản phẩm nộp
+> **Nguồn:** toàn bộ mã nguồn `medbook/` (`server.js`, `src/`, `public/`, `tests/`, `scripts/`, `.github/`, cấu hình) · đã bao gồm tính năng `001-waitlist-management` và bộ kiểm thử hồi quy/E2E.
 
 ---
 
 ## 1. Đây là gì
 
-Bộ tài liệu mô tả MedBook **đúng như nó là ở đầu Day 1**, viết ngược từ code: hệ thống làm gì, theo quy tắc nào, dữ liệu và API ra sao, thành phần nào lo việc gì, đâu là chỗ còn thiếu hoặc sai. Nó là **bối cảnh chung của cả 5 WB**: mọi WB đọc cùng một mô tả hệ thống có dẫn chứng, thay cho việc dựa vào tài liệu tham chiếu do khóa học cấp (vốn có cả nội dung của Day 2).
+Bộ tài liệu mô tả MedBook **đúng như trạng thái code hiện hành**, viết ngược từ mã nguồn: hệ thống làm gì, theo quy tắc nào, dữ liệu và API ra sao, thành phần nào lo việc gì, đâu là chỗ còn thiếu hoặc sai. Phiên bản v0.2 đã cập nhật bổ sung toàn bộ phần **Quản lý danh sách chờ & Offer Engine (`001-waitlist-management`)**, bộ **test hồi quy API / E2E Playwright** và **cổng truy vết (`check-traceability.js`)**.
 
 Nó **không** phải yêu cầu do ai đặt ra. Code cho biết hệ thống **đang làm gì**, không cho biết nó **nên** làm gì. Vì vậy bộ này tách hai loại:
 
@@ -40,14 +40,14 @@ Chỗ nào ý định không rõ đều ghi `[CẦN XÁC NHẬN]` hoặc nằm �
 | File | Nội dung |
 | --- | --- |
 | `01-pham-vi-va-boi-canh.md` | Hệ thống làm gì, cho ai; chức năng **có** và **không có**; công nghệ; màn hình; dữ liệu mẫu |
-| `02-quy-tac-nghiep-vu.md` | **HT-BR-01 … 16** — luật đang được thực thi có chủ ý |
-| `03-user-story-va-tieu-chi.md` | **HT-US-01 … 14**, **HT-AC** (54 tiêu chí Given–When–Then) |
-| `04-du-lieu.md` | **HT-ENT-01 … 06** — sáu bảng, chỉ mục, vòng đời, dữ liệu mẫu, cách seed chạy |
-| `05-api.md` | **HT-API-01 … 16** — 16 endpoint, hình dạng đối tượng, bảng mã lỗi thật |
-| `06-thanh-phan-va-luong.md` | **HT-CMP-01 … 28** — thành phần, đồ thị phụ thuộc, luồng xử lý |
-| `07-phi-chuc-nang-va-cau-hinh.md` | Cấu hình, bảo mật, đồng thời, múi giờ, quy ước, CI |
-| `08-khoang-trong.md` | **HT-GAP-01 … 23** — lỗi, thiếu sót, rủi ro, tài liệu lệch code |
-| `09-truy-vet.md` | Quy tắc ↔ code ↔ test; **quy tắc nào chưa có test bảo vệ** |
+| `02-quy-tac-nghiep-vu.md` | **HT-BR-01 … 16** (cốt lõi) + **WL-BR / OF-BR** (danh sách chờ & đề xuất) |
+| `03-user-story-va-tieu-chi.md` | **HT-US-01 … 14**, **HT-AC** (54 tiêu chí) + **WL-US / AC** (danh sách chờ & đề xuất) |
+| `04-du-lieu.md` | **HT-ENT-01 … 08** — 8 bảng, chỉ mục, vòng đời, dữ liệu mẫu, cách seed chạy |
+| `05-api.md` | **HT-API-01 … 16** + **8 endpoint danh sách chờ & đề xuất** (tổng 24 endpoint) |
+| `06-thanh-phan-va-luong.md` | **HT-CMP-01 … 28** + các thành phần waitlist/offer, sweeper, hook sau commit |
+| `07-phi-chuc-nang-va-cau-hinh.md` | Cấu hình (`OFFER_TTL_MINUTES`, `OFFER_SWEEP_INTERVAL_MS`), bảo mật, đồng thời, múi giờ, CI 4 job |
+| `08-khoang-trong.md` | **HT-GAP-01 … 24** — lỗi, thiếu sót, rủi ro (cập nhật các mục đã lấp/sửa) |
+| `09-truy-vet.md` | Quy tắc ↔ code ↔ test (14 legacy + 107 regression + 33 waitlist + 34 E2E; `54/54 AC`, `16/16 BR`) |
 | `10-nguyen-tac-va-rang-buoc.md` | 8 nguyên tắc và ràng buộc bất biến, ràng buộc **mọi** yêu cầu, thiết kế, task viết thêm — không riêng tính năng nào |
 
 **Thứ tự đọc:** `01` → `02` → `08` → `09` → `10`. Muốn dùng làm bối cảnh cho một task: `05`, `06`, `04`, `10`.

@@ -1,8 +1,8 @@
 # Hiện trạng · 02 — Quy tắc nghiệp vụ
 
-> **Mã:** CTX-HT-02 · **Phiên bản:** v0.1 · **Ngày:** 2026-09-28
-> **Trạng thái:** Bối cảnh chung cho WB-1 → WB-5 · suy ngược từ code · không phải sản phẩm nộp, không cần duyệt
-> **Nguồn:** `authService.js`, `appointmentService.js`, `slotService.js`, `*Repository.js`, `requireRole.js`, `migrate.js`, `tests/api.test.js`, `doc/prod.md` §6
+> **Mã:** CTX-HT-02 · **Phiên bản:** v0.2 · **Cập nhật:** 2026-12-25 (từ v0.1 ngày 2026-09-28)
+> **Trạng thái:** Bối cảnh chung hiện hành · suy ngược từ code `medbook/`
+> **Nguồn:** `authService.js`, `appointmentService.js`, `slotService.js`, `waitlistService.js`, `offerService.js`, `*Repository.js`, `requireRole.js`, `migrate.js`, `tests/`
 
 Các quy tắc dưới đây là những gì hệ thống **đang thực thi có chủ ý**: có trong code **và** khớp `doc/prod.md`, có test, hoặc có chú thích trong code. Hành vi xảy ra ngẫu nhiên hoặc thiếu kiểm tra **không** ghi ở đây mà ở `08-khoang-trong.md` — để không biến lỗi thành luật.
 
@@ -136,3 +136,29 @@ Những điều dưới đây giao diện làm, **backend cũng chặn độc l�
 ## Quy ước phản hồi (áp dụng cho mọi quy tắc)
 
 Thành công `{ "data": … }`, tạo mới `201`, còn lại `200`. Lỗi `{ "error": "<tiếng Việt>" }`. Xem `05-api.md` §1 cho bảng mã lỗi.
+
+---
+
+## Nhóm F — Danh sách chờ và Đề xuất (Waitlist & Offer Engine)
+
+### WL-BR-01 — Đăng ký danh sách chờ (staff)
+Chỉ `staff` thêm được bệnh nhân vào danh sách chờ (`POST /api/waitlist`). Bắt buộc `patientId`, `specializationId`, `priority` (`urgent | high | normal`); `doctorId` tùy chọn (nếu có phải thuộc đúng chuyên khoa). Một bệnh nhân không có quá một lượt `waiting` cho cùng `(specialization_id, coalesce(doctor_id, 0))` — bảo đảm bởi chỉ mục `one_active_waitlist_entry`.
+- **Bằng chứng:** `waitlistService.js`, `migrate.js:68–70`, `tests/waitlist.test.js`
+
+### WL-BR-02 — Rời danh sách chờ (quyền sở hữu ở service)
+Bệnh nhân tự rời lượt chờ của mình (`DELETE /api/waitlist/:id`); lượt của người khác ⇒ 403; không còn ở trạng thái `waiting` ⇒ 409 (cập nhật có điều kiện).
+- **Bằng chứng:** `waitlistService.js:50–58`, `waitlistRepository.js:69–75`
+
+### OF-BR-01 — Tự động đề xuất khi slot trống trở lại
+Khi hủy lịch (`POST /api/appointments/:id/cancel`) hoặc staff mở lại slot (`PUT /api/slots/:id` chuyển `booked → available`), route gọi `offerService.triggerForSlot(slotId)` **sau khi đã commit** và bọc `try/catch` riêng để lỗi của Offer Engine không làm hỏng response gốc (Nguyên tắc I). Không xét nếu slot đã có đề xuất `pending` hoặc bắt đầu trong dưới `MIN_LEAD_MINUTES` (30 phút).
+- **Bằng chứng:** `appointments.routes.js:46–56`, `doctors.routes.js:70–81`, `offerService.js:13–47`
+
+### OF-BR-02 — Tiêu chí chọn ứng viên và ràng buộc một đề xuất
+Chọn ứng viên `waiting` khớp chuyên khoa và bác sĩ (nếu có), không có lịch hẹn hoạt động trùng ngày+giờ, chưa từng `declined`/`expired` chính slot đó, và chưa có đề xuất `pending` nào khác. Sắp xếp: `urgent → high → normal`, rồi `created_at` tăng dần, rồi `id` tăng dần. Bảo đảm tối đa 1 đề xuất `pending` trên mỗi slot và mỗi bệnh nhân qua `one_pending_offer_per_slot` và `one_pending_offer_per_patient`.
+- **Bằng chứng:** `offerRepository.js:134–166`, `migrate.js:84–90`
+
+### OF-BR-03 — Phản hồi đề xuất, thời hạn và tự chuyển tiếp
+Mỗi đề xuất có hạn `OFFER_TTL_MINUTES` (mặc định 15 phút). Chỉ chủ sở hữu đề xuất mới được chấp nhận hoặc từ chối (kiểm ở `offerService.loadOwnedOffer`, sai ⇒ 403).
+- **Chấp nhận** (trong 1 transaction): nếu slot không còn `available` hoặc phát sinh lịch trùng giờ ⇒ chuyển đề xuất sang `superseded` (409); ngược lại đặt slot `booked`, tạo lịch hẹn `booked` (`in_person`), chuyển offer → `accepted`, waitlist → `fulfilled`.
+- **Từ chối / Quá hạn**: chuyển `declined` / `expired` và gọi `triggerForSlot` cho ứng viên kế tiếp. Sweeper nền chạy định kỳ mỗi `OFFER_SWEEP_INTERVAL_MS` (30 giây) trong `server.js`.
+- **Bằng chứng:** `offerService.js:55–160`, `server.js:59–61`

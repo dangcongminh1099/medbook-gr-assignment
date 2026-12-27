@@ -1,8 +1,8 @@
 # Hiện trạng · 03 — User story và tiêu chí chấp nhận
 
-> **Mã:** CTX-HT-03 · **Phiên bản:** v0.1 · **Ngày:** 2026-09-28
-> **Trạng thái:** Bối cảnh chung cho WB-1 → WB-5 ·
-> **Nguồn:** `02-quy-tac-nghiep-vu.md`, `public/js/`, `public/index.html`, `tests/api.test.js`
+> **Mã:** CTX-HT-03 · **Phiên bản:** v0.2 · **Cập nhật:** 2026-12-25 (từ v0.1 ngày 2026-09-28)
+> **Trạng thái:** Bối cảnh chung hiện hành · suy ngược từ code `medbook/`
+> **Nguồn:** `02-quy-tac-nghiep-vu.md`, `public/js/`, `public/index.html`, `tests/`
 
 Các story dưới đây **mô tả chức năng đang có**, viết ngược từ hành vi quan sát được — không phải yêu cầu do ai đặt ra. Tiêu chí (Given – When – Then) chỉ ghi những gì hệ thống **đang làm thật** và đã được xác nhận qua test, lần chạy thử, hoặc đọc code.
 
@@ -137,5 +137,15 @@ Các story dưới đây **mô tả chức năng đang có**, viết ngược t�
 
 ---
 
-**Tổng:** 14 story · 54 tiêu chí — nguồn mạnh nhất là `Test`: 19 · `Probe`: 23 · `UI` (chỉ đọc code giao diện): 12. *Tiêu chí có nhiều nguồn được đếm theo nguồn mạnh nhất.*
-**Chưa thử trong trình duyệt:** mọi tiêu chí `UI` — cần một lượt bấm thủ công để xác nhận.
+**Tổng (14 story cốt lõi):** 14 story · 54 tiêu chí `HT-AC-*` (đã phủ 54/54 bởi `tests/regression/` + `tests/e2e/`, kiểm chứng bằng `npm run test:trace`).
+
+---
+
+## Phần bổ sung — Danh sách chờ & Đề xuất (`001-waitlist-management`)
+
+| ID | Actor | User story | BR | Kiểm chứng (`tests/waitlist.test.js`) |
+| --- | --- | --- | --- | --- |
+| **WL-US-01** | Staff, Patient | Staff thêm bệnh nhân vào danh sách chờ theo chuyên khoa/bác sĩ và mức ưu tiên; bệnh nhân xem và tự rời danh sách chờ | WL-BR-01, 02 | `AC-1.1` → `AC-1.3` |
+| **WL-US-02** | Hệ thống, Patient | Khi slot trống trở lại (hủy lịch / mở lại slot), hệ thống tự đề xuất cho ứng viên phù hợp nhất trong 15 phút; bệnh nhân chấp nhận để đặt lịch | OF-BR-01, 02, 03 | `AC-2.1` → `AC-2.7` |
+| **WL-US-03** | Hệ thống, Patient | Khi bệnh nhân từ chối hoặc đề xuất hết hạn (sweeper), tự động chuyển sang ứng viên kế tiếp; không đề xuất lại cùng slot cho người đã từ chối/hết hạn | OF-BR-03 | `AC-3.1` → `AC-3.4` |
+| **WL-US-04** | Staff | Staff xem danh sách chờ theo thứ tự ưu tiên và theo dõi hoạt động đề xuất theo khung giờ | WL-BR-01, OF-BR-02 | `AC-4.1` → `AC-4.3` |

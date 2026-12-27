@@ -1,10 +1,10 @@
 # Hiện trạng · 05 — API
 
-> **Mã:** CTX-HT-05 · **Phiên bản:** v0.1 · **Ngày:** 2026-09-28
-> **Trạng thái:** Bối cảnh chung cho WB-1 → WB-5 · suy ngược từ code · không phải sản phẩm nộp, không cần duyệt
-> **Nguồn:** `server.js`, `src/routes/*.js`, `src/services/*.js`, `src/repositories/*.js`; hành vi lỗi đã chạy thật trên bản tách biệt (2026-09-28)
+> **Mã:** CTX-HT-05 · **Phiên bản:** v0.2 · **Cập nhật:** 2026-12-25 (từ v0.1 ngày 2026-09-28)
+> **Trạng thái:** Bối cảnh chung hiện hành · suy ngược từ code `medbook/`
+> **Nguồn:** `server.js`, `src/routes/*.js`, `src/services/*.js`, `src/repositories/*.js`
 
-**16 endpoint** (15 dưới `/api` và `/health`). JSON cả hai chiều.
+**24 endpoint** (23 dưới `/api` gồm 15 cũ + 8 mới của danh sách chờ/đề xuất, và `/health`). JSON cả hai chiều.
 
 ---
 
@@ -100,7 +100,35 @@ Route **không có** `requireRole`; kiểm quyền trong service. Lỗi: 404 kh�
 
 ---
 
-## 6. Bảng tổng hợp
+## 6. Danh sách chờ và Đề xuất (bổ sung từ `001-waitlist-management`)
+
+### `POST /api/waitlist` — **staff**, `201`
+Body `{ patientId, specializationId, doctorId?, priority }` (`priority` ∈ `urgent | high | normal`). Lỗi: 400 thiếu trường / sai priority / bác sĩ không thuộc chuyên khoa; 404 không thấy bệnh nhân / chuyên khoa / bác sĩ; 409 trùng lượt đang chờ (`one_active_waitlist_entry`).
+
+### `GET /api/waitlist?specializationId=` — **staff**
+Danh sách đang chờ (`status = 'waiting'`), sắp theo ưu tiên (`urgent → high → normal`), `created_at`, `id`.
+
+### `GET /api/my-waitlist` — **đăng nhập** (patient thấy lượt của mình, không có `patientId` trả `[]`)
+Lượt đang chờ của bệnh nhân đang đăng nhập, mới nhất trước.
+
+### `DELETE /api/waitlist/:id` — **đăng nhập** (kiểm chủ sở hữu ở service)
+Rời danh sách chờ (`waiting → left`). Lỗi: 404 không thấy; 403 không phải chủ; 409 không còn ở trạng thái chờ.
+
+### `GET /api/my-offers` — **đăng nhập**
+Danh sách đề xuất của bệnh nhân đang đăng nhập kèm `secondsLeft`, `isExpired`.
+
+### `GET /api/offers?slotId=&status=` — **staff**
+Theo dõi toàn bộ đề xuất, lọc tùy chọn theo `slotId` và `status`.
+
+### `POST /api/offers/:id/accept` — **đăng nhập** (kiểm chủ sở hữu ở service), `201`
+Chấp nhận đề xuất còn hạn (`status = 'pending'`, `expires_at > now()`): trong 1 giao dịch khóa offer + khóa slot → tạo lịch hẹn `booked` (`in_person`), slot → `booked`, offer → `accepted`, waitlist → `fulfilled`. Nếu slot đã bị chiếm hoặc phát sinh trùng giờ ⇒ offer → `superseded` (409).
+
+### `POST /api/offers/:id/decline` — **đăng nhập** (kiểm chủ sở hữu ở service)
+Từ chối đề xuất (`pending → declined`) rồi kích hoạt Offer Engine cho ứng viên kế tiếp (sau commit).
+
+---
+
+## 7. Bảng tổng hợp
 
 | ID | Method | Đường dẫn | Ai gọi được | Ghi |
 | --- | --- | --- | --- | --- |
@@ -114,11 +142,19 @@ Route **không có** `requireRole`; kiểm quyền trong service. Lỗi: 404 kh�
 | HT-API-08 | GET | `/api/slots/available` | đăng nhập | giao diện không dùng |
 | HT-API-09 | GET | `/api/slots` | staff | |
 | HT-API-10 | POST | `/api/slots` | staff | 201 |
-| HT-API-11 | PUT | `/api/slots/:id` | staff | ⚠️ id trong body ghi đè |
+| HT-API-11 | PUT | `/api/slots/:id` | staff | ⚠️ id trong body ghi đè; có hook Offer Engine khi `booked → available` |
 | HT-API-12 | POST | `/api/appointments` | patient | 201 |
 | HT-API-13 | GET | `/api/my-appointments` | patient | |
 | HT-API-14 | GET | `/api/appointments` | staff | |
 | HT-API-15 | POST | `/api/appointments/:id/confirm` | staff | |
-| HT-API-16 | POST | `/api/appointments/:id/cancel` | patient, staff | kiểm quyền trong service |
+| HT-API-16 | POST | `/api/appointments/:id/cancel` | patient, staff | kiểm quyền trong service; có hook Offer Engine sau commit |
+| WL-API-01 | POST | `/api/waitlist` | staff | 201 |
+| WL-API-02 | GET | `/api/waitlist` | staff | |
+| WL-API-03 | GET | `/api/my-waitlist` | đăng nhập | |
+| WL-API-04 | DELETE | `/api/waitlist/:id` | đăng nhập | kiểm chủ sở hữu ở service |
+| OF-API-01 | GET | `/api/my-offers` | đăng nhập | |
+| OF-API-02 | GET | `/api/offers` | staff | |
+| OF-API-03 | POST | `/api/offers/:id/accept` | đăng nhập | 201; kiểm chủ sở hữu ở service |
+| OF-API-04 | POST | `/api/offers/:id/decline` | đăng nhập | kiểm chủ sở hữu ở service |
 
-**Đã có test:** 10 trên 16 endpoint có ít nhất một test chạm tới — HT-API-01, 03, 04, 07, 10, 11, 12, 15, 16, và HT-API-14 (chỉ ca bị từ chối 403). **Chưa có test nào:** HT-API-02, 05, 06, 08, 09, 13. Chi tiết ở `09-truy-vet.md` §3.
+**Độ phủ kiểm thử:** 16/16 endpoint gốc đã được phủ bởi `tests/api.test.js` + `tests/regression/*.test.js` (107 test API hồi quy, 54/54 `HT-AC` và 16/16 `HT-BR`); 8 endpoint waitlist/offers được phủ bởi `tests/waitlist.test.js` (33 test). Chi tiết ở `09-truy-vet.md`.

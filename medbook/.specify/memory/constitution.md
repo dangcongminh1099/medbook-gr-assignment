@@ -1,6 +1,17 @@
 <!--
 Sync Impact Report
 ==================
+Version change: 1.1.0 → 1.2.0 (MINOR — cập nhật phạm vi bảo vệ theo hiện trạng sau 001-waitlist-management)
+Modified sections:
+- Principle I: mở rộng từ 16 endpoint / 14 test gốc lên 24 endpoint hiện có (16 gốc + 8 waitlist/offers) và toàn bộ lưới hồi quy (`tests/api.test.js`, `tests/regression/*.test.js`, `tests/waitlist.test.js`, `tests/e2e/*.spec.js`).
+- Ràng buộc kỹ thuật bổ sung: ghi nhận `@playwright/test` là devDependency cho E2E (giữ nguyên Nguyên tắc II: không thêm runtime dependency ngoài `express`/`pg`).
+- Governance cho mã do AI sinh (Gate 2): bổ sung `npm run test:trace` (bắt buộc trong CI & pre-push) và `npm run test:e2e` (khi chạm UI).
+Source: cập nhật `context/boi-canh-chung/` v0.2, `.github/workflows/ci.yml`, `package.json`.
+Follow-up TODOs: none.
+
+--- Báo cáo v1.1.0 (giữ nguyên để truy vết) ---
+Sync Impact Report
+==================
 Version change: 1.0.0 → 1.1.0 (MINOR — thêm mục mới, không đổi nguyên tắc I–VIII)
 Added sections: "Governance cho mã do AI sinh" (3 hard gate + 5 mục kiểm bắt buộc trước khi merge)
 Source: quy trình review Human-AI (HARD GATE 1–3),
@@ -55,13 +66,15 @@ Follow-up TODOs:
 ## Core Principles
 
 ### I. Không phá hợp đồng đang chạy
-16 endpoint hiện có PHẢI giữ nguyên request, response và mã lỗi. Thay đổi chỉ được **thêm**
-endpoint mới, không sửa endpoint cũ. 14 test tích hợp hiện có (`tests/api.test.js`) PHẢI luôn
-xanh; một phần việc không giữ được 14 test này xanh thì coi như chưa xong, bất kể phần mới đã
-đúng đến đâu.
+24 endpoint hiện có (16 endpoint gốc + 8 endpoint waitlist/offers) PHẢI giữ nguyên request,
+response và mã lỗi. Thay đổi chỉ được **thêm** endpoint mới, không sửa hợp đồng endpoint cũ.
+Toàn bộ lưới kiểm thử hiện có (`tests/api.test.js` 14 test gốc, `tests/regression/*.test.js`
+107 test, `tests/waitlist.test.js` 33 test, `tests/e2e/*.spec.js` 34 test) PHẢI luôn xanh; một
+phần việc không giữ được các bộ test này xanh thì coi như chưa xong, bất kể phần mới đã đúng
+đến đâu.
 
 *Lý do:* đây là bản demo dạy học, không có môi trường thử riêng; hỏng hệ thống đang chạy là hỏng
-buổi học. Nguồn: `K-10`, `HT-API-01…16`.
+buổi học. Nguồn: `K-10`, `HT-API-01…16`, `WL-API-01…04`, `OF-API-01…04`.
 
 ### II. Không thêm dependency runtime
 Chỉ dùng `express` và `pg`. Thêm bất kỳ thư viện runtime nào — kể cả để tiện — là thay đổi một
@@ -129,7 +142,8 @@ này ở phần việc mới. Nguồn: `NT-08`, `09-truy-vet.md`.
 ## Ràng buộc kỹ thuật bổ sung
 
 Ngăn xếp cố định: Node.js 20, Express 4, PostgreSQL 16, giao diện HTML/CSS/JavaScript thuần (ES
-module, không framework, không bước build).
+module, không framework, không bước build). DevDependency cho kiểm thử chỉ gồm `eslint` và
+`@playwright/test` (E2E); không thêm runtime dependency ngoài `express` và `pg`.
 
 Xác thực là **xác thực demo có chủ ý yếu** (một header chứa mã người dùng, giả mạo được) — không
 thay bằng cơ chế xác thực thật trong phạm vi bài tập; bù lại, mọi kiểm tra **quyền sở hữu dữ liệu**
@@ -166,7 +180,7 @@ giản hơn đã bị bỏ qua vì sao — không được vi phạm âm thầm.
 Mã, test hoặc tài liệu do AI sinh chỉ được merge vào `main` khi qua đủ 3 hard gate:
 
 1. **Gate 1 — Analyze:** `/speckit-analyze` không còn finding CRITICAL/HIGH trước khi `/speckit-implement`.
-2. **Gate 2 — Test:** `npm test` và `npm run lint` xanh, và `tests/api.test.js` (14 test cũ) không bị sửa.
+2. **Gate 2 — Test:** `npm test`, `npm run lint`, `npm run test:trace` (và `npm run test:e2e` nếu chạm UI) đều xanh; `tests/api.test.js` (14 test gốc) và `tests/regression/` không bị sửa/xóa lén.
 3. **Gate 3 — Pre-merge:** checklist trước merge đạt 100% "Yes"; còn một mục "No" thì không merge.
 
 Năm mục kiểm bắt buộc (mỗi mục trả lời được Yes/No bằng lệnh hoặc file):
@@ -198,4 +212,4 @@ thuộc cần rà soát lại. Không sửa trực tiếp file này bằng tay n
 PHẢI đối chiếu kết quả với tám nguyên tắc ở trên (Constitution Check). Mọi sai lệch phải được ghi
 lại kèm lý do trong tài liệu thiết kế của tính năng đó, không được âm thầm bỏ qua.
 
-**Version**: 1.1.0 | **Ratified**: 2026-10-09 | **Last Amended**: 2026-10-09
+**Version**: 1.2.0 | **Ratified**: 2026-10-09 | **Last Amended**: 2026-12-25

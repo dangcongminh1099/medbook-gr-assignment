@@ -1,8 +1,8 @@
 # Hiện trạng · 07 — Phi chức năng và cấu hình
 
-> **Mã:** CTX-HT-07 · **Phiên bản:** v0.1 · **Ngày:** 2026-09-28
-> **Trạng thái:** Bối cảnh chung cho WB-1 → WB-5 · suy ngược từ code · không phải sản phẩm nộp, không cần duyệt
-> **Nguồn:** `server.js`, `pool.js`, `.env.example`, `docker-compose.yml`, `Dockerfile`, `ci.yml`, `.eslintrc.json`, `doc/adr/`; múi giờ và cấu hình kiểm trên container đang chạy
+> **Mã:** CTX-HT-07 · **Phiên bản:** v0.2 · **Cập nhật:** 2026-12-25 (từ v0.1 ngày 2026-09-28)
+> **Trạng thái:** Bối cảnh chung hiện hành · suy ngược từ code `medbook/`
+> **Nguồn:** `server.js`, `pool.js`, `offerService.js`, `.env.example`, `docker-compose.yml`, `Dockerfile`, `ci.yml`, `.githooks/pre-push`, `.eslintrc.json`, `doc/adr/`
 
 Mọi mục dưới đây là **thuộc tính đang có**, không phải yêu cầu đã đặt ra. Không có tài liệu nào của dự án nêu chỉ tiêu phi chức năng (thời gian phản hồi, số người dùng, độ sẵn sàng).
 
@@ -12,8 +12,10 @@ Mọi mục dưới đây là **thuộc tính đang có**, không phải yêu c�
 
 | Biến | Nơi đặt | Giá trị mặc định trong code | **Code có đọc không** |
 | --- | --- | --- | :---: |
-| `PORT` | compose, CI, `.env.example` | `4300` (`server.js:10`) | ✅ |
-| `DATABASE_URL` | compose, CI, `.env.example` | `postgres://medbook:medbook@localhost:55432/medbook` (`pool.js:3–4`) | ✅ |
+| `PORT` | compose, CI, `.env.example` | `4300` (`server.js:13`) | ✅ |
+| `DATABASE_URL` | compose, CI, `.env.example` | `postgres://medbook:medbook@localhost:55432/medbook` (`pool.js:4`) | ✅ |
+| `OFFER_TTL_MINUTES` | compose, CI, `.env.example` | `15` (`offerService.js:9`) | ✅ |
+| `OFFER_SWEEP_INTERVAL_MS` | — *(tùy chọn env)* | `30000` (`server.js:14`) | ✅ |
 | `DEMO_AUTH_ENABLED` | compose, CI, `.env.example` | — | ❌ **Không nơi nào trong code đọc** |
 | `NODE_ENV` | CI, `.env.example` | — | ❌ **Không nơi nào trong code đọc** |
 
@@ -25,7 +27,7 @@ Hệ quả: đặt `DEMO_AUTH_ENABLED=false` **không tắt** được đăng nh
 
 | Khía cạnh | Hiện trạng |
 | --- | --- |
-| Trình tự | Đợi DB tối đa 30 lần × 1 giây → migrate → seed (không reset) → lắng nghe. Lỗi ở bước nào cũng thoát tiến trình mã 1 |
+| Trình tự | Đợi DB tối đa 30 lần × 1 giây → migrate → seed (không reset) → bật `setInterval` quét đề xuất hết hạn mỗi `OFFER_SWEEP_INTERVAL_MS` (30 giây) → lắng nghe. Lỗi ở bước khởi động thoát mã 1; lỗi trong sweeper được log `console.error` không làm sập server |
 | Kiểm tra sức khỏe | `GET /health` chạy `select 1`. Compose chỉ kiểm sức khỏe của **DB** (`pg_isready`), không kiểm `app` |
 | Tự khởi động lại | Không có chính sách `restart` cho `app` trong compose |
 | Tắt máy êm | Không xử lý tín hiệu tắt; pool kết nối không được đóng chủ động |
@@ -81,8 +83,8 @@ Giao diện và thông báo nghiệp vụ hoàn toàn **tiếng Việt**. Ngoạ
 | --- | --- |
 | Lint | ESLint 8, `eslint:recommended` + `no-unused-vars` (bỏ qua tham số bắt đầu `_`) + `no-undef` + `semi: always`. `npm run lint` |
 | Kiểu dữ liệu | Không TypeScript, không chú thích kiểu |
-| Test | 14 test tích hợp qua HTTP thật và PostgreSQL thật, không mock; **không** đo độ phủ |
-| CI | GitHub Actions trên `push` vào `main` và mọi `pull_request`: `npm ci` → `lint` → `db:migrate` + `db:seed` → `npm test`, trên PostgreSQL 16 dịch vụ (`medbook_test`) |
+| Test | 14 test gốc (`api.test.js`) + 107 test hồi quy (`tests/regression/*.test.js`) + 33 test waitlist (`tests/waitlist.test.js`) qua HTTP + PostgreSQL thật; cộng 34 test E2E Playwright (`tests/e2e/*.spec.js`). Hỗ trợ `npm run test:coverage` và `npm run test:trace` |
+| CI | GitHub Actions trên mọi push/PR + cron `0 19 * * *` (02:00 VN): `static` (lint + `test:trace`) → `regression-api` + `regression-e2e` + `docker-smoke` → `regression-gate` bắt buộc |
 | Đóng gói | `node:20-alpine`, `npm install --omit=dev`, chạy bằng quyền root (không đặt `USER`), không `HEALTHCHECK` trong Dockerfile |
 | Quy ước | CommonJS · SQL viết chữ thường · đổi tên cột sang camelCase bằng alias trong SQL · `module.exports` ở cuối file · rất ít chú thích, chỉ chú thích **vì sao** |
 

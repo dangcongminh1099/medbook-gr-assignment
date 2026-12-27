@@ -1,8 +1,8 @@
 # Hiện trạng · 08 — Khoảng trống, lỗi và rủi ro
 
-> **Mã:** CTX-HT-08 · **Phiên bản:** v0.1 · **Ngày:** 2026-09-28
-> **Trạng thái:** Bối cảnh chung cho WB-1 → WB-5 · suy ngược từ code · không phải sản phẩm nộp, không cần duyệt
-> **Nguồn:** đọc toàn bộ code; **các mục ghi `Probe` đã được tái hiện thật** trên bản ứng dụng tách biệt và cơ sở dữ liệu tạm (2026-09-28), không đụng dữ liệu của ứng dụng đang chạy
+> **Mã:** CTX-HT-08 · **Phiên bản:** v0.2 · **Cập nhật:** 2026-12-25 (từ v0.1 ngày 2026-09-28)
+> **Trạng thái:** Bối cảnh chung hiện hành · suy ngược từ code `medbook/`
+> **Nguồn:** đọc toàn bộ code hiện tại; các mục ghi `Đã lấp` / `Đã sửa` phản ánh thay đổi sau `001-waitlist-management` và bộ hồi quy.
 
 Đây là nơi đặt mọi hành vi **không phải luật có chủ ý** (`02-quy-tac-nghiep-vu.md`): lỗi, kiểm tra còn thiếu, tài liệu lệch code. Bộ tài liệu hiện trạng **không sửa** những điều này — chỉ ghi nhận để người quyết định biết, và để các WB sau không giẫm lên.
 
@@ -31,13 +31,15 @@
 | **HT-GAP-15** | Low | Thiếu | **Không có chỉ mục** cho `appointments.patient_id`, `slots.doctor_id`, `slots.date` | Danh sách chỉ mục thật trên CSDL | Truy vấn chọn ứng viên sẽ cần chỉ mục riêng |
 | **HT-GAP-16** | Low | Lỗi | **`availableSlots` trả về chuỗi** (`"3"`), không phải số | `Probe` · `doctorRepository.js:22` | — |
 | **HT-GAP-17** | Low | Lỗi | **Ký tự `%`, `_` trong ô tìm tên không được thoát** ⇒ `q=%` khớp mọi bác sĩ | `Probe` · `doctorRepository.js:15` | — |
-| **HT-GAP-18** | Medium | Thiếu | **Bộ 14 test bỏ trống nhiều quy tắc:** hủy lịch của người khác (403) · hủy hai lần (409) · xác nhận lịch đã hủy hoặc không tồn tại · đặt thiếu `slotId` · đăng nhập thành công · tìm bác sĩ · danh sách lịch hẹn (cả hai vai) · danh sách slot của staff · trạng thái slot sai · đặt đồng thời bởi **hai người khác nhau** | `09-truy-vet.md` §2–§3 | Điều kiện "14 test cũ vẫn xanh" chỉ bảo vệ được phần đã có test |
+| **HT-GAP-18** | Medium | Thiếu · **Đã lấp** | **Bộ 14 test gốc bỏ trống nhiều quy tắc.** Đã được lấp bằng `tests/regression/*.test.js` (107 test API) + `tests/e2e/*.spec.js` (34 test E2E) + cổng `npm run test:trace` kiểm tra đủ `54/54` HT-AC và `16/16` HT-BR | `scripts/check-traceability.js`, `tests/regression/` | Các quy tắc cốt lõi đã có lưới an toàn hồi quy đầy đủ |
 | **HT-GAP-19** | Low | Thiếu | **Ý định chưa rõ:** bệnh nhân hủy được cả lịch *đã xác nhận*; giao diện còn hiện nút Hủy cho lịch đó. Không tài liệu nào nói được hay không | `appointmentService.js:65–67` (chỉ chặn lịch đã hủy) · `patient.js:135–137` | Nếu hủy lịch đã xác nhận cũng kích hoạt đề xuất (BR-01) thì phạm vi kích hoạt rộng hơn dự tính |
 | **HT-GAP-20** | Low | Lệch tài liệu | **Bốn endpoint chỉ đọc gọi repository thẳng từ route**, bỏ qua service, trái mô tả "route → service → repository" | `doctors.routes.js:13, 22, 35, 44` · `doc/prod.md` §8 | Người viết đơn vị mới dễ hiểu sai "quy ước phân lớp" |
 | **HT-GAP-21** | **High** | Lệch tài liệu | **Đề bài WB-2 mô tả hiện trạng có những thứ hệ thống không có** — xem bảng ở §2 | so sánh đề bài với code | Xem R-17 ở `WB-2/bai-nop/01-yeu-cau/06-ra-soat-yeu-cau.md` |
 | **HT-GAP-22** | Low | Lỗi | **Lỗi cú pháp JSON trả thông báo tiếng Anh** của bộ phân tích | `Probe` | — |
 | **HT-GAP-23** | **Medium** | Rủi ro | **Múi giờ.** PostgreSQL và ứng dụng chạy **UTC**; `slots.date` và giờ không kèm múi giờ. Giờ do staff nhập (giờ địa phương) sẽ bị so với `now()` UTC ⇒ mọi phép tính "còn bao lâu tới giờ khám" lệch bằng độ lệch múi giờ (UTC+7 ⇒ 7 giờ). Lọc "từ hôm nay" theo ngày UTC lệch một ngày so với ô ngày mặc định của giao diện (giờ máy người dùng) trong 00:00–07:00 giờ địa phương | Kiểm `show timezone` = UTC; `pool.js`; `api.js:6–10`; `slotRepository.js:26, 41` | **Ảnh hưởng trực tiếp BR-06 (hạn trả lời) và BR-16 (thời gian tối thiểu trước giờ khám):** hai luật này so sánh `date + start_time` với thời điểm hiện tại. Cần quyết định múi giờ chuẩn của dữ liệu trước khi hiện thực |
 | **HT-GAP-24** | Low | Lỗi · **Đã sửa** | **Giao diện đảo thứ tự lịch hẹn trong cùng một ngày.** API trả mới nhất trước (`date desc, start_time desc`), nhưng `ui.js` `renderRail` sắp lại từng nhóm ngày theo giờ **tăng dần** ⇒ "Lịch của tôi" và danh sách lịch hẹn của staff hiện giờ sớm trước, trái HT-AC-05.1 / 07.2. **Human quyết định 2026-12-16: "mới nhất trước" là đúng** ⇒ đã sửa: `renderRail` nhận `order: "desc"` cho hai danh sách lịch hẹn (danh sách khung giờ vẫn tăng dần), vạch "Bây giờ" tính theo chiều giảm dần | Phát hiện khi viết test hồi quy E2E · `ui.js` `renderRail`, `patient.js`, `staff.js` · test `patient.spec.js`, `staff.spec.js` (HT-AC-05.1, 07.2) | Danh sách đề xuất / hàng chờ mới nên dùng lại `renderRail` với thứ tự tường minh |
+| **HT-GAP-25** | Medium | Rủi ro | **Sweeper chạy in-process (`setInterval`) không có khóa phân tán.** Nếu chạy nhiều replica ứng dụng cùng lúc, mỗi instance sẽ chạy `sweepExpiredOffers()` song song (tuy `findAndExpirePending` dùng update có điều kiện nên không hết hạn trùng, nhưng `triggerForSlot` sẽ chạy thừa và đụng `23505`). | `server.js:59–61`, `offerService.js:145–158` | Lưu ý khi thiết kế sweeper cho `002-booking-reservation-expiration` |
+| **HT-GAP-26** | Low | Rủi ro | **Cấu hình `startsWithin` trong `offerRepository.js` dùng `localtimestamp`.** So sánh `(date + start_time) - localtimestamp` vẫn phụ thuộc múi giờ của phiên PostgreSQL (UTC trong Docker) — nhất quán với `current_date`, nhưng vẫn giữ độ lệch HT-GAP-23 nếu dữ liệu nhập theo giờ VN. | `offerRepository.js:126–131` | Cần thống nhất múi giờ trong `002-booking-reservation-expiration` |
 
 **Thống kê:** 24 mục (HT-GAP-24 thêm 2026-12-16, đã sửa) — High: 3 (01, 03, 21) + 1 "cao nếu lên thật" (12) · Medium: 10 · Low: 9. Đã tái hiện thật: 13 mục (`Probe`).
 

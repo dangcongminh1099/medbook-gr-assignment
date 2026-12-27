@@ -1,12 +1,12 @@
 # Hiện trạng · 04 — Dữ liệu
 
-> **Mã:** CTX-HT-04 · **Phiên bản:** v0.1 · **Ngày:** 2026-09-28
-> **Trạng thái:** Bối cảnh chung cho WB-1 → WB-5 · suy ngược từ code · không phải sản phẩm nộp, không cần duyệt
-> **Nguồn:** `src/db/migrate.js` (nguồn sự thật của cấu trúc), `src/db/seed.js`, `src/repositories/*`; đã đối chiếu danh sách chỉ mục trên PostgreSQL đang chạy
+> **Mã:** CTX-HT-04 · **Phiên bản:** v0.2 · **Cập nhật:** 2026-12-25 (từ v0.1 ngày 2026-09-28)
+> **Trạng thái:** Bối cảnh chung hiện hành · suy ngược từ code `medbook/`
+> **Nguồn:** `src/db/migrate.js` (nguồn sự thật của cấu trúc), `src/db/seed.js`, `src/repositories/*`
 
 ---
 
-## 1. Sáu bảng
+## 1. Tám bảng
 
 ### HT-ENT-01 · `patients` — hồ sơ bệnh nhân
 | Cột | Kiểu | Null | Ghi chú |
@@ -73,22 +73,61 @@ create unique index one_active_appointment_per_slot
 
 Mỗi slot chỉ có tối đa **một** lịch hẹn chưa hủy. Đây là lớp bảo vệ thứ hai sau khóa dòng trong service.
 
+### HT-ENT-07 · `waitlist_entries` — đăng ký danh sách chờ
+| Cột | Kiểu | Null | Ghi chú |
+| --- | --- | :---: | --- |
+| `id` | serial | ✗ | PK |
+| `patient_id` | integer | ✗ | FK → `patients` |
+| `specialization_id` | integer | ✗ | FK → `specializations` |
+| `doctor_id` | integer | ✓ | FK → `doctors` (`null` = bất kỳ bác sĩ thuộc chuyên khoa) |
+| `priority` | varchar(10) | ✗ | CHECK `in ('urgent','high','normal')` |
+| `status` | varchar(20) | ✗ | Mặc định `'waiting'`; CHECK `in ('waiting','left','fulfilled')` |
+| `created_at` | timestamptz | ✗ | `now()` |
+
+**Chỉ mục duy nhất từng phần** (`migrate.js:68–70`):
+```sql
+create unique index one_active_waitlist_entry
+  on waitlist_entries(patient_id, specialization_id, coalesce(doctor_id, 0))
+  where status = 'waiting';
+```
+
+### HT-ENT-08 · `appointment_offers` — đề xuất khung giờ từ danh sách chờ
+| Cột | Kiểu | Null | Ghi chú |
+| --- | --- | :---: | --- |
+| `id` | serial | ✗ | PK |
+| `slot_id` | integer | ✗ | FK → `slots` |
+| `waitlist_entry_id` | integer | ✗ | FK → `waitlist_entries` |
+| `patient_id` | integer | ✗ | FK → `patients` |
+| `status` | varchar(20) | ✗ | Mặc định `'pending'`; CHECK `in ('pending','accepted','declined','expired','superseded')` |
+| `created_at` | timestamptz | ✗ | `now()` |
+| `expires_at` | timestamptz | ✗ | Thời hạn phản hồi (`now() + ttl`) |
+
+**Hai chỉ mục duy nhất từng phần** (`migrate.js:84–90`):
+- `one_pending_offer_per_slot` trên `(slot_id)` `where status = 'pending'`
+- `one_pending_offer_per_patient` trên `(patient_id)` `where status = 'pending'`
+
 ## 2. Quan hệ
 
 ```mermaid
 erDiagram
     PATIENTS ||--o{ USERS : "patient_id (staff: rỗng)"
     PATIENTS ||--o{ APPOINTMENTS : "đặt"
+    PATIENTS ||--o{ WAITLIST_ENTRIES : "đăng ký chờ"
+    PATIENTS ||--o{ APPOINTMENT_OFFERS : "nhận đề xuất"
     SPECIALIZATIONS ||--o{ DOCTORS : "thuộc"
+    SPECIALIZATIONS ||--o{ WAITLIST_ENTRIES : "chờ theo khoa"
     DOCTORS ||--o{ SLOTS : "có khung giờ"
+    DOCTORS ||--o{ WAITLIST_ENTRIES : "tùy chọn bác sĩ"
     SLOTS ||--o{ APPOINTMENTS : "được đặt (tối đa 1 đang hoạt động)"
+    SLOTS ||--o{ APPOINTMENT_OFFERS : "đề xuất (tối đa 1 pending)"
+    WAITLIST_ENTRIES ||--o{ APPOINTMENT_OFFERS : "sinh đề xuất"
 ```
 
 Khóa ngoại dùng hành vi mặc định (`NO ACTION`): không xóa được bản ghi đang được tham chiếu. Không có thao tác xóa nào trong ứng dụng.
 
 ## 3. Chỉ mục có thật
 
-Kiểm trên cơ sở dữ liệu đang chạy: khóa chính của 6 bảng · `users_email_key` · `specializations_name_key` · `one_active_appointment_per_slot`. **Không** có chỉ mục nào khác — không trên `appointments.patient_id`, `slots.doctor_id`, `slots.date`. Với 12 slot mẫu không thành vấn đề; sẽ là vấn đề khi dữ liệu lớn.
+Kiểm trên `migrate.js`: khóa chính của 8 bảng · `users_email_key` · `specializations_name_key` · `one_active_appointment_per_slot` · `one_active_waitlist_entry` · `one_pending_offer_per_slot` · `one_pending_offer_per_patient`. **Không** có chỉ mục nào khác — không trên `appointments.patient_id`, `slots.doctor_id`, `slots.date`. Với 12 slot mẫu không thành vấn đề; sẽ là vấn đề khi dữ liệu lớn.
 
 ## 4. Vòng đời trạng thái
 

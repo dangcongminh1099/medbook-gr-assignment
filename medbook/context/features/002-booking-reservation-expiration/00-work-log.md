@@ -12,7 +12,8 @@
 | 1.5 | BA Review `spec.md` do AI sinh (kiểm tra US, AC, BR, lỗ hổng & tuân thủ Hiến pháp) | `02-ai-errors-log.md` | ✅ Xong |
 | 2 | Phân tích Business context (chốt qua `01-clarification-questions.md` & `02-ai-errors-log.md`) | `spec.md` (Clarifications & `ERR-01..08`) | ✅ Xong |
 | 3 | Thiết kế, đóng gói Architecture Context, `/speckit-checklist` (15/15), BA/SA Review & UI/UX Frontend Review | `plan.md`, `04-architecture-blueprint.md`, `documentation-review.md`, `03-requirement-review-notes.md`, `04-front-end-review.md` | ✅ Xong |
-| 4 | Bóc tách tasks & triển khai (`/speckit-tasks`, `/speckit-implement`) | `tasks.md` | ⏳ Tiếp theo |
+| 4 | Bóc tách tasks (`/speckit-tasks`: 43 tasks) & kiểm tra chéo `/speckit-analyze` (Gate 1 ĐẠT: 0 Critical/High) | `specs/002-.../tasks.md` | ✅ Xong |
+| 5 | Triển khai & kiểm chứng (`/speckit-implement`: `medbookv2` chạy tại `:4301`, **174/174 API test PASS**, `54/54 AC` & `16/16 BR` PASS) | `src/`, `public/`, `tests/reservation.test.js`, `medbookv2` | ✅ API/Docker xong (chờ `lint` & `e2e`) |
 
 ```mermaid
 flowchart LR
@@ -132,3 +133,33 @@ flowchart LR
 - **Data model:** Bảng `reservations` riêng + 2 partial unique index (`slot_id`, `patient_id` khi `status = 'active'`), giữ nguyên `slots.status`.
 - **Expiration:** Hybrid Lazy Check (`expires_at > now()`) + Sweeper `setInterval` 30s (0 dependency mới).
 - **Concurrency & Timezone:** Thứ tự khóa cố định `slots → reservations → appointments`; bọc `slotService.updateSlot` trong transaction (lấp `HT-GAP-10`); chuẩn hóa `APP_TIMEZONE = Asia/Ho_Chi_Minh` (lấp `HT-GAP-23`).
+
+---
+
+## Bước 4 — Bóc tách Tasks theo User Story (`/speckit-tasks`) ✅
+
+**Ngày:** 2026-12-29 · **Đầu ra:** [tasks.md](../../../specs/002-booking-reservation-expiration/tasks.md)
+
+**Việc làm**
+- Bóc tách **43 tasks** (`T001` → `T043`) chia thành 7 pha theo đúng thứ tự phụ thuộc: Setup (2) → Foundational (5) → `US1` (13) → `US2` (7) → `US3` (6) → `US4` (7) → Polish & Gate 2 (3).
+- Mọi task đều có đường dẫn file cụ thể trong `medbook/`, gắn `[P]` cho task song song và trỏ thẳng về mã AC (`US1.AS1` → `US4.AS3`), `CHK014`, `CHK015`, `REV-01` → `REV-04`, `FE-01` → `FE-06`.
+- Có task test riêng cho **từng AC**, bao gồm 3 ca test bảo vệ `POST /api/appointments` (`CHK014`) và **4 kịch bản test đồng thời** ở `US3` (`T028` → `T031`).
+- Chạy **`/speckit-analyze`** kiểm tra chéo `spec.md` ↔ `plan.md` ↔ `tasks.md` ↔ `constitution.md` v1.2.0:
+  - **Độ phủ:** **100%** (`15/15` FR, `5/5` SC, `0` task mồ côi).
+  - **Kết quả Gate 1:** **ĐẠT** (`0` CRITICAL, `0` HIGH, `2` MEDIUM nhỏ `U1`/`I1` về ghi chú `plan.md`, `2` LOW `U2`/`A1`) ⇒ xác nhận `spec.md` không có lỗi CRITICAL/HIGH cần sửa, sẵn sàng sang `/speckit-implement`.
+- **BA & SA Sign-off Checklist cuối cùng:** rà soát lại toàn bộ `checklists/` đối chiếu với `spec.md` — `requirements.md` đạt **16/16 (100%)** và `documentation-review.md` đạt **15/15 (100%)**, sẵn sàng bước vào `/speckit-implement`.
+
+---
+
+## Bước 5 — Triển khai (`/speckit-implement`) ⏳
+
+**Ngày:** 2026-12-29 · **Đầu ra:** `src/routes/reservations.routes.js`, `src/services/reservationService.js`, `src/repositories/reservationRepository.js`, `public/js/views/reservation.js`, `tests/reservation.test.js`
+
+**Việc làm**
+- Hoàn thành **42/43 tasks** (`T001`–`T041`, `T043`) qua đủ Phase 1 → Phase 7:
+  - **Backend:** Bảng `reservations` + 3 partial/expiry index (`migrate.js`), `reservationRepository` + `reservationService` (7-step validate, lazy-expire `expires_at > now()`, `APP_TIMEZONE = Asia/Ho_Chi_Minh`, thứ tự khóa `slots → reservations → appointments`), `reservations.routes.js` (5 endpoint mới), sweeper `setInterval` (`server.js`), guard `CHK014` (`appointmentService.js`), guard `REV-01` & `REV-02` (`offerService.js`), transaction + `CHK015` (`slotService.js`, lấp `HT-GAP-10`).
+  - **Frontend:** Thẻ Bước 2 `reservation.js` (đếm ngược, pre-fill `#appointmentType`, trạng thái hết hạn `FE-03`), `patient.js` (auto-scroll `FE-01`, cảnh báo sát giờ), `staff.js` (`availableSlotMetric` trừ `activeReservation` theo `FE-05`, hiển thị tên/SĐT/còn lại).
+  - **Tests & Traceability:** Viết đủ **20 test** tích hợp + 4 kịch bản đồng thời trong `tests/reservation.test.js`, cập nhật `tests/e2e/patient.spec.js` (`HT-AC-04.1`) và chạy `check-traceability.js` đạt **54/54 AC**, **16/16 BR**.
+  - **Docker instance riêng `medbookv2`:** Đã build & khởi chạy `medbookv2-app-1` (`0.0.0.0:4301->4300`) + `medbookv2-db-1` (`0.0.0.0:15433->5432`) qua [docker-compose.v2.yml](../../../docker-compose.v2.yml); `GET http://localhost:4301/health` trả `{"ok":true,"service":"medbook"}`.
+  - **Kết quả chạy test tích hợp thực tế trên `medbook_test` (PostgreSQL 16):** `node scripts/run-tests.js all` đạt **174/174 PASS** (`fail 0`, `skipped 0`: 14 gốc + 107 regression + 33 waitlist + 20 `reservation.test.js`), `check-traceability.js` đạt **54/54 AC, 16/16 BR**.
+- **Còn lại (`T042`):** chạy `npm ci && npm run lint && npm run test:e2e` (trên host hoặc CI) để chốt nốt ESLint & Playwright E2E.

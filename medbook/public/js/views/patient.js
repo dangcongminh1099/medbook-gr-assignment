@@ -60,6 +60,12 @@ export async function loadDoctors() {
   onClick(list, "[data-doctor]", (button) => loadSlots(Number(button.dataset.doctor)));
 }
 
+function isTooSoonClient(slot) {
+  const start = new Date(`${slot.date}T${slot.startTime}:00+07:00`);
+  if (Number.isNaN(start.getTime())) return false;
+  return start.getTime() - Date.now() <= 30 * 60 * 1000;
+}
+
 export async function loadSlots(doctorId = state.selectedDoctorId) {
   if (!doctorId) return;
   state.selectedDoctorId = doctorId;
@@ -77,30 +83,48 @@ export async function loadSlots(doctorId = state.selectedDoctorId) {
   const list = el("slotList");
   renderRail(list, slots, {
     emptyText: "Bác sĩ này không còn giờ trống cho lựa chọn hiện tại.",
-    row: (slot) => ({
-      state: "is-open",
-      body: `
-        <span class="rail-main">
-          <span class="rail-title">${escapeHtml(slot.doctorName)}</span>
-          <span class="rail-meta">Phòng ${escapeHtml(slot.room)} · ${escapeHtml(slot.specialization)}</span>
-        </span>
-        <span class="rail-actions">
-          <button class="btn btn--primary btn--sm" data-book="${escapeHtml(slot.id)}">Giữ chỗ</button>
-        </span>
-      `,
-    }),
+    row: (slot) => {
+      const tooSoon = isTooSoonClient(slot);
+      return {
+        state: tooSoon ? "is-off" : "is-open",
+        body: `
+          <span class="rail-main">
+            <span class="rail-title">${escapeHtml(slot.doctorName)}</span>
+            <span class="rail-meta">
+              Phòng ${escapeHtml(slot.room)} · ${escapeHtml(slot.specialization)}
+              ${tooSoon ? ' · <span class="chip chip--off">Sát giờ khám</span>' : ""}
+            </span>
+          </span>
+          <span class="rail-actions">
+            <button class="btn btn--primary btn--sm" data-book="${escapeHtml(slot.id)}">Giữ chỗ</button>
+          </span>
+        `,
+      };
+    },
   });
 
   onClick(list, "[data-book]", (button) => bookAppointment(Number(button.dataset.book)));
 }
 
 export async function bookAppointment(slotId) {
-  await api("/api/appointments", {
-    method: "POST",
-    body: JSON.stringify({ slotId, type: el("appointmentType").value }),
-  });
-  toast("Đã giữ chỗ, chờ nhân viên xác nhận");
-  await Promise.all([loadSlots(), loadMyAppointments(), loadDoctors()]);
+  state.preferredType = el("appointmentType").value;
+  try {
+    const reservation = await api("/api/reservations", {
+      method: "POST",
+      body: JSON.stringify({ slotId }),
+    });
+    state.expiredReservation = null;
+    state.activeReservation = { ...reservation, receivedAt: Date.now() };
+    toast("Đã giữ chỗ trong 5 phút — vui lòng bấm Xác nhận đặt lịch để hoàn tất");
+    window.dispatchEvent(new CustomEvent("medbook:reload"));
+    await loadSlots();
+    el("myReservationPanel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (error) {
+    toast(error.message);
+    if (error.message.includes("khung giờ khác")) {
+      el("myReservationPanel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
 }
 
 export async function loadMyAppointments() {

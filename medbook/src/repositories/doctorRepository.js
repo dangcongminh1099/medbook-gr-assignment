@@ -19,7 +19,14 @@ async function searchDoctors({ specializationId, q }) {
   return query(
     `
       select d.id, d.name, d.title, d.room, sp.id as "specializationId", sp.name as specialization,
-        count(s.id) filter (where s.status = 'available' and s.date >= current_date) as "availableSlots"
+        count(s.id) filter (
+          where s.status = 'available'
+            and s.date >= current_date
+            and not exists (
+              select 1 from reservations r
+              where r.slot_id = s.id and r.status = 'active' and r.expires_at > now()
+            )
+        ) as "availableSlots"
       from doctors d
       join specializations sp on sp.id = d.specialization_id
       left join slots s on s.doctor_id = d.id

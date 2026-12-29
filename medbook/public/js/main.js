@@ -15,6 +15,11 @@ import {
   loadSpecializations,
 } from "./views/patient.js";
 import {
+  loadMyReservation,
+  startReservationPolling,
+  stopReservationPolling,
+} from "./views/reservation.js";
+import {
   addToWaitlist,
   loadMyOffers,
   loadMyWaitlist,
@@ -57,6 +62,7 @@ function toggleTheme() {
 const NAV = {
   patient: [
     ["patientView", "Tổng quan"],
+    ["myReservationPanel", "Giữ chỗ"],
     ["doctorList", "Tìm bác sĩ"],
     ["myWaitlist", "Danh sách chờ"],
     ["myOffers", "Đề xuất"],
@@ -102,7 +108,13 @@ function renderUserShell() {
 async function loadAll() {
   el("apiStatus").textContent = "Đang đồng bộ";
   if (state.user.role === "patient") {
-    await Promise.all([loadDoctors(), loadMyAppointments(), loadMyOffers(), loadMyWaitlist()]);
+    await Promise.all([
+      loadDoctors(),
+      loadMyAppointments(),
+      loadMyOffers(),
+      loadMyWaitlist(),
+      loadMyReservation(),
+    ]);
   } else {
     await Promise.all([
       loadStaffAppointments(),
@@ -124,8 +136,13 @@ async function loadAfterLogin() {
   renderSlotDoctorOptions();
   renderWaitlistForm();
   await loadAll();
-  if (state.user.role === "patient") startOfferPolling();
-  else stopOfferPolling();
+  if (state.user.role === "patient") {
+    startOfferPolling();
+    startReservationPolling();
+  } else {
+    stopOfferPolling();
+    stopReservationPolling();
+  }
 }
 
 /* Mọi handler đều đi qua đây để lỗi API hiện thành toast thay vì im lặng. */
@@ -144,6 +161,9 @@ function bindEvents() {
   el("loginForm").addEventListener("submit", guard((event) => login(event, loadAfterLogin)));
   el("logoutBtn").addEventListener("click", () => {
     stopOfferPolling();
+    stopReservationPolling();
+    state.activeReservation = null;
+    state.expiredReservation = null;
     showLogin();
   });
   el("themeToggle").addEventListener("click", toggleTheme);
@@ -155,6 +175,7 @@ function bindEvents() {
   });
   el("slotDate").addEventListener("change", guard(() => loadSlots()));
   el("refreshMyAppointments").addEventListener("click", guard(loadMyAppointments));
+  el("refreshMyReservation")?.addEventListener("click", guard(loadMyReservation));
 
   el("staffDate").addEventListener("change", guard(loadAll));
   el("loadStaffAppointments").addEventListener("click", guard(loadStaffAppointments));

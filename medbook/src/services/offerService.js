@@ -3,6 +3,7 @@ const offerRepository = require("../repositories/offerRepository");
 const slotRepository = require("../repositories/slotRepository");
 const appointmentRepository = require("../repositories/appointmentRepository");
 const waitlistRepository = require("../repositories/waitlistRepository");
+const reservationRepository = require("../repositories/reservationRepository");
 const { toInt } = require("../utils/validate");
 const { httpError } = require("../errors");
 
@@ -20,8 +21,12 @@ async function triggerForSlot(slotId) {
       await client.query("rollback");
       return null;
     }
-    // Slot đã có đề xuất đang mở: không xét lại (tránh chờ khóa chéo với acceptOffer).
+    // Slot đã có đề xuất đang mở hoặc đang có giữ chỗ hiệu lực: không xét lại (REV-01, REV-02).
     if (await offerRepository.hasPendingForSlot(client, slotId)) {
+      await client.query("rollback");
+      return null;
+    }
+    if (await reservationRepository.hasActiveForSlot(client, slotId)) {
       await client.query("rollback");
       return null;
     }
@@ -76,7 +81,7 @@ async function acceptOffer({ offerId, patientId }) {
     }
 
     const slot = await slotRepository.findForUpdate(client, offer.slot_id);
-    if (!slot || slot.status !== "available") {
+    if (!slot || slot.status !== "available" || (await reservationRepository.hasActiveForSlot(client, offer.slot_id))) {
       await offerRepository.updateStatus(client, id, "superseded");
       supersededSlot = true;
     } else if (await offerRepository.hasClashingAppointment(client, patientId, offer.slot_id)) {

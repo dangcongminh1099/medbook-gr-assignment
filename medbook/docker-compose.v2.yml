@@ -1,0 +1,9 @@
+services:
+  db:
+    ports: !override
+      - "15433:5432"
+
+  app:
+    image: medbookv2:latest
+    ports: !override
+      - "4301:4300"

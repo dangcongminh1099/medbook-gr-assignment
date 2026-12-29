@@ -87,6 +87,29 @@ async function migrate() {
       on appointment_offers(patient_id)
       where status = 'pending';
 
+    create table if not exists reservations (
+      id serial primary key,
+      slot_id integer not null references slots(id),
+      patient_id integer not null references patients(id),
+      status varchar(20) not null default 'active'
+        check (status in ('active', 'converted', 'cancelled', 'expired')),
+      created_at timestamptz not null default now(),
+      expires_at timestamptz not null,
+      appointment_id integer references appointments(id)
+    );
+
+    create unique index if not exists one_active_reservation_per_slot
+      on reservations(slot_id)
+      where status = 'active';
+
+    create unique index if not exists one_active_reservation_per_patient
+      on reservations(patient_id)
+      where status = 'active';
+
+    create index if not exists idx_reservations_active_expires
+      on reservations(expires_at)
+      where status = 'active';
+
   `);
 }
 

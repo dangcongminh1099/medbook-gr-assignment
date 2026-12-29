@@ -74,6 +74,12 @@ export async function cancelAppointment(id) {
   window.dispatchEvent(new CustomEvent("medbook:reload"));
 }
 
+function formatLeft(seconds) {
+  const safe = Math.max(0, Number(seconds || 0));
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${pad(Math.floor(safe / 60))}:${pad(safe % 60)}`;
+}
+
 export async function loadManageSlots() {
   if (state.user.role !== "staff") return;
 
@@ -81,31 +87,41 @@ export async function loadManageSlots() {
   const slots = await api(`/api/slots${date ? `?date=${encodeURIComponent(date)}` : ""}`);
   updateMetric(
     "availableSlotMetric",
-    slots.filter((slot) => slot.status === "available").length,
+    slots.filter((slot) => slot.status === "available" && !slot.activeReservation).length,
   );
 
   const list = el("manageSlots");
   renderRail(list, slots, {
     emptyText: "Chưa có khung giờ nào cho ngày này. Thêm một khung giờ ở trên.",
-    row: (slot) => ({
-      state: slot.status === "available" ? "is-open" : "is-taken",
-      body: `
-        <span class="rail-main">
-          <span class="rail-title">${escapeHtml(slot.doctorName)}</span>
-          <span class="rail-meta">Phòng ${escapeHtml(slot.room)} · ${escapeHtml(slot.specialization)}</span>
-        </span>
-        <span class="rail-actions">
-          ${slotChip(slot.status)}
-          <button
-            class="btn btn--quiet btn--sm"
-            data-toggle-slot="${escapeHtml(slot.id)}"
-            data-status="${slot.status === "available" ? "booked" : "available"}"
-          >
-            ${slot.status === "available" ? "Chặn giờ" : "Mở lại"}
-          </button>
-        </span>
-      `,
-    }),
+    row: (slot) => {
+      const held = slot.activeReservation;
+      return {
+        state: held ? "is-pending" : slot.status === "available" ? "is-open" : "is-taken",
+        body: `
+          <span class="rail-main">
+            <span class="rail-title">${escapeHtml(slot.doctorName)}</span>
+            <span class="rail-meta">
+              Phòng ${escapeHtml(slot.room)} · ${escapeHtml(slot.specialization)}
+              ${
+                held
+                  ? ` · Giữ bởi <b>${escapeHtml(held.patientName)}</b> (<span class="mono">${escapeHtml(held.patientPhone)}</span>) · Còn ${formatLeft(held.secondsLeft)}`
+                  : ""
+              }
+            </span>
+          </span>
+          <span class="rail-actions">
+            ${held ? '<span class="chip chip--pending">Đang được giữ</span>' : slotChip(slot.status)}
+            <button
+              class="btn btn--quiet btn--sm"
+              data-toggle-slot="${escapeHtml(slot.id)}"
+              data-status="${slot.status === "available" ? "booked" : "available"}"
+            >
+              ${slot.status === "available" ? "Chặn giờ" : "Mở lại"}
+            </button>
+          </span>
+        `,
+      };
+    },
   });
 
   onClick(list, "[data-toggle-slot]", (button) =>

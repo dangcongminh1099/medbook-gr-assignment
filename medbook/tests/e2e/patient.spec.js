@@ -119,22 +119,28 @@ test.describe("HT-US-03 Xem khung giờ trống", () => {
 });
 
 test.describe("HT-US-04 Đặt lịch", () => {
-  test("[HT-AC-04.1] [HT-BR-05] [HT-BR-06] giữ chỗ online ⇒ hiện \"Đã giữ chỗ, chờ nhân viên xác nhận\" và làm mới các danh sách", async ({ page }) => {
+  test("[HT-AC-04.1] [HT-BR-05] [HT-BR-06] giữ chỗ online 2 bước ⇒ xác nhận đặt lịch và làm mới các danh sách", async ({ page }) => {
+    const tomorrow = await dbDate(1);
     await loginAs(page, ACCOUNTS.an.email);
     await expect(page.locator("#myAppointmentMetric")).toHaveText("1");
     await expect(page.locator("#patientSlotMetric")).toHaveText("10");
 
+    await page.getByLabel("Ngày khám").fill(tomorrow);
     await page.getByLabel("Hình thức khám").selectOption({ label: "Tư vấn online" });
     await doctorCard(page, "BS. Phạm Mạnh Hùng").getByRole("button", { name: "Xem giờ" }).click();
-    await bookableRows(page).filter({ hasText: "08:00" }).getByRole("button", { name: "Giữ chỗ" }).click();
+    await bookableRows(page).filter({ hasText: "09:00" }).getByRole("button", { name: "Giữ chỗ" }).click();
 
-    await expect(page.locator("#toast")).toHaveText("Đã giữ chỗ, chờ nhân viên xác nhận");
-    // Danh sách khung giờ làm mới: slot vừa giữ biến mất.
+    await expect(page.locator("#toast")).toContainText("Đã giữ chỗ trong 5 phút");
+    await expect(page.locator("#myReservationPanel")).toBeVisible();
+    await page.locator("#confirmReservationBtn").click();
+    await expect(page.locator("#toast")).toContainText("Đã xác nhận đặt lịch thành công");
+
+    // Danh sách khung giờ làm mới: slot vừa đặt biến mất.
     await expect(page.getByText("Bác sĩ này không còn giờ trống cho lựa chọn hiện tại.")).toBeVisible();
     // "Lịch của tôi" có lịch mới, đúng giờ, hình thức online, đang chờ xác nhận.
     const booked = railRow(page, "myAppointments", "Tư vấn online");
     await expect(booked).toHaveCount(1);
-    await expect(booked).toContainText("08:00");
+    await expect(booked).toContainText("09:00");
     await expect(booked).toContainText("BS. Phạm Mạnh Hùng");
     await expect(booked).toContainText("Chờ xác nhận");
     // Chỉ số và thẻ bác sĩ làm mới.

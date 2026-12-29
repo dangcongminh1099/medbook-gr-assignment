@@ -11,7 +11,7 @@
     "tests/e2e/patient.spec.js :: [HT-AC-03.3] [HT-BR-12] bác sĩ hết giờ trống (vừa đặt slot cuối) ⇒ hiện \\\"Bác sĩ này không còn giờ trống cho lựa chọn hiện tại.\\\"",
     "tests/e2e/patient.spec.js :: [HT-AC-03.3] [HT-BR-12] ngày đã chọn bác sĩ không có slot trống ⇒ hiện thông báo không còn giờ trống",
     "tests/e2e/patient.spec.js :: [HT-AC-03.4] slot hôm nay nhóm dưới \\\"Hôm nay · …\\\", vạch \\\"Bây giờ\\\" chen đúng vị trí giờ hiện tại",
-    "tests/e2e/patient.spec.js :: [HT-AC-04.1] [HT-BR-05] [HT-BR-06] giữ chỗ online ⇒ hiện \\\"Đã giữ chỗ, chờ nhân viên xác nhận\\\" và làm mới các danh sách",
+    "tests/e2e/patient.spec.js :: [HT-AC-04.1] [HT-BR-05] [HT-BR-06] giữ chỗ online 2 bước ⇒ xác nhận đặt lịch và làm mới các danh sách",
     "tests/e2e/patient.spec.js :: [HT-AC-05.1] [HT-BR-11] \\\"Lịch của tôi\\\" hiện lịch của mình, mới nhất trước, đủ bác sĩ, chuyên khoa, phòng, hình thức, nhãn trạng thái",
     "tests/e2e/patient.spec.js :: [HT-AC-05.1] [HT-BR-11] hai lịch cùng một ngày ⇒ giờ muộn trước như API (mới nhất trước), vạch Bây giờ đứng đúng chỗ",
     "tests/e2e/patient.spec.js :: [HT-AC-05.2] [HT-BR-11] bệnh nhân chưa có lịch ⇒ hiện \\\"Bạn chưa có lịch hẹn nào. Chọn một bác sĩ để bắt đầu.\\\"",

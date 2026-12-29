@@ -1,6 +1,7 @@
 const { getClient } = require("../db/pool");
 const appointmentRepository = require("../repositories/appointmentRepository");
 const slotRepository = require("../repositories/slotRepository");
+const reservationRepository = require("../repositories/reservationRepository");
 const { toInt, required } = require("../utils/validate");
 const { httpError } = require("../errors");
 
@@ -15,6 +16,10 @@ async function bookAppointment({ slotId, patientId, type }) {
     const slot = await slotRepository.findForUpdate(client, normalizedSlotId);
     if (!slot) throw httpError(404, "Không tìm thấy khung giờ");
     if (slot.status !== "available") throw httpError(409, "Khung giờ đã được đặt");
+    // CHK014 + REV-02: chặn đặt 1 bước nếu slot đang có reservation hiệu lực (kể cả của chính người gọi).
+    if (await reservationRepository.hasActiveForSlot(client, normalizedSlotId)) {
+      throw httpError(409, "Khung giờ đang được giữ chỗ, vui lòng xác nhận qua giữ chỗ hiện có");
+    }
 
     await slotRepository.updateStatus(client, normalizedSlotId, "booked");
     const appointment = await appointmentRepository.create(client, {

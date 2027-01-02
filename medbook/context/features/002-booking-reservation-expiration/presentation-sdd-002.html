@@ -1,0 +1,2089 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedBook 002 — Quy trình SDD &amp; Booking Reservation and Expiration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap"
+    rel="stylesheet" />
+  <style>
+    /* ===========================================
+   FIXED 16:9 STAGE: MANDATORY BASE STYLES
+   Include this ENTIRE file in every presentation.
+   Slides are authored at 1920×1080 and scaled as a whole.
+   =========================================== */
+
+    /* 1. Lock the browser viewport */
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--stage-bg, #000);
+    }
+
+    /* 2. Full-window deck viewport */
+    .deck-viewport {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: var(--stage-bg, #000);
+    }
+
+    /* 3. Fixed 16:9 design canvas.
+   JavaScript sets transform: translate(...) scale(...). */
+    .deck-stage {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      transform-origin: 0 0;
+      background: var(--slide-bg, #fff);
+    }
+
+    /* 4. Slides stack inside the fixed stage.
+   Content must be laid out at 1920×1080, not reflowed per device. */
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      display: block;
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      background: var(--slide-bg, #fff);
+    }
+
+    .slide.active,
+    .slide.visible {
+      visibility: visible;
+      opacity: 1;
+      pointer-events: auto;
+      z-index: 1;
+    }
+
+    /* 5. Keep media inside authored slide bounds */
+    img,
+    video,
+    canvas,
+    svg {
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    /* 6. Presentation chrome stays outside the slide design system */
+    .deck-controls {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      z-index: 1000;
+    }
+
+    /* 7. Print one fixed-size slide per page */
+    @media print {
+
+      html,
+      body {
+        width: 1920px;
+        height: auto;
+        overflow: visible;
+        background: #fff;
+      }
+
+      .deck-viewport {
+        position: static;
+        overflow: visible;
+        background: #fff;
+      }
+
+      .deck-stage {
+        position: static;
+        width: auto;
+        height: auto;
+        transform: none !important;
+        background: none;
+      }
+
+      .slide {
+        position: relative;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+      }
+
+      .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+      }
+
+      .deck-controls {
+        display: none !important;
+      }
+    }
+
+    /* 8. Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+      }
+    }
+
+    /* ===========================================
+   THEME: SWISS MEDICAL SYSTEMS EDITORIAL
+   =========================================== */
+    :root {
+      --stage-bg: #0b1120;
+      --slide-bg: #f8f7f3;
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --teal: #0f766e;
+      --teal-soft: #ccfbf1;
+      --teal-dark: #115e59;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --crimson: #b91c1c;
+      --crimson-soft: #fee2e2;
+      --card: #ffffff;
+      --line: #e2e8f0;
+      --mono: "JetBrains Mono", monospace;
+      --sans: "Be Vietnam Pro", system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    .slide {
+      font-family: var(--sans);
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 92% 10%, rgba(15, 118, 110, 0.07), transparent 36%),
+        radial-gradient(circle at 8% 92%, rgba(180, 83, 9, 0.05), transparent 32%),
+        linear-gradient(to right, rgba(15, 23, 42, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 23, 42, 0.025) 1px, transparent 1px),
+        var(--slide-bg);
+      background-size: 100% 100%, 100% 100%, 80px 80px, 80px 80px, 100% 100%;
+      padding: 58px 80px 72px;
+      transition: opacity 0.28s ease;
+    }
+
+    .slide--dark {
+      background:
+        radial-gradient(circle at 85% 15%, rgba(20, 184, 166, 0.2), transparent 42%),
+        radial-gradient(circle at 12% 85%, rgba(245, 158, 11, 0.14), transparent 36%),
+        #0f172a;
+      color: #f8fafc;
+    }
+
+    .slide-inner {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Header */
+    .s-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--line);
+      padding-bottom: 18px;
+      margin-bottom: 26px;
+    }
+
+    .slide--dark .s-head {
+      border-bottom-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 8px;
+    }
+
+    .slide--dark .kicker {
+      color: #5eead4;
+    }
+
+    .kicker-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    .s-title {
+      font-size: 42px;
+      font-weight: 800;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+    }
+
+    .s-sub {
+      font-size: 20px;
+      color: var(--ink-soft);
+      margin-top: 6px;
+      font-weight: 400;
+    }
+
+    .slide--dark .s-sub {
+      color: #cbd5e1;
+    }
+
+    .slide-num {
+      font-family: var(--mono);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      background: rgba(15, 23, 42, 0.05);
+      padding: 8px 16px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .slide--dark .slide-num {
+      color: #e2e8f0;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Body containers */
+    .s-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 22px;
+      min-height: 0;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 22px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+    }
+
+    .grid-1-2 {
+      display: grid;
+      grid-template-columns: 1.05fr 1.35fr;
+      gap: 26px;
+    }
+
+    .grid-2-1 {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 26px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 24px 26px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+    }
+
+    .card--teal {
+      border-top: 5px solid var(--teal);
+    }
+
+    .card--amber {
+      border-top: 5px solid var(--amber);
+    }
+
+    .card--crimson {
+      border-top: 5px solid var(--crimson);
+    }
+
+    .card--ink {
+      border-top: 5px solid var(--ink);
+    }
+
+    .slide--dark .card {
+      background: rgba(30, 41, 59, 0.85);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+    }
+
+    .card-title {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .list {
+      margin: 0;
+      padding-left: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 19px;
+      line-height: 1.48;
+      color: #1e293b;
+    }
+
+    .slide--dark .list {
+      color: #e2e8f0;
+    }
+
+    .badge {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      display: inline-block;
+      white-space: nowrap;
+    }
+
+    .b-teal {
+      background: var(--teal-soft);
+      color: var(--teal-dark);
+    }
+
+    .b-amber {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .b-crimson {
+      background: var(--crimson-soft);
+      color: var(--crimson);
+    }
+
+    .b-slate {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      background: rgba(15, 23, 42, 0.06);
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+
+    .slide--dark code {
+      background: rgba(255, 255, 255, 0.14);
+      color: #5eead4;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 18px;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+      line-height: 1.42;
+    }
+
+    th {
+      font-size: 15px;
+      font-family: var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-soft);
+      background: #f1f5f9;
+    }
+
+    /* Step flow strip */
+    .flow-row {
+      display: flex;
+      align-items: stretch;
+      gap: 12px;
+    }
+
+    .flow-box {
+      flex: 1;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px 18px;
+      position: relative;
+    }
+
+    .flow-step {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--teal);
+      margin-bottom: 6px;
+    }
+
+    .flow-box h4 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .flow-box p {
+      font-size: 16px;
+      color: var(--ink-soft);
+      line-height: 1.45;
+    }
+
+    .metric-big {
+      font-family: var(--mono);
+      font-size: 52px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--teal);
+      margin-bottom: 8px;
+    }
+
+    .slide--dark .metric-big {
+      color: #5eead4;
+    }
+
+    .metric-label {
+      font-size: 18px;
+      color: var(--ink-soft);
+      font-weight: 500;
+    }
+
+    .slide--dark .metric-label {
+      color: #cbd5e1;
+    }
+
+    /* Footer */
+    .s-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      font-size: 15px;
+      color: var(--ink-soft);
+      font-family: var(--mono);
+    }
+
+    .slide--dark .s-foot {
+      border-top-color: rgba(255, 255, 255, 0.12);
+      color: #94a3b8;
+    }
+
+    /* Staggered reveal */
+    @keyframes riseIn {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .slide.active .anim {
+      animation: riseIn 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    .slide.active .d1 {
+      animation-delay: 0.06s;
+    }
+
+    .slide.active .d2 {
+      animation-delay: 0.12s;
+    }
+
+    .slide.active .d3 {
+      animation-delay: 0.18s;
+    }
+
+    .slide.active .d4 {
+      animation-delay: 0.24s;
+    }
+
+    /* Chrome controls */
+    .deck-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(15, 23, 42, 0.88);
+      color: #f8fafc;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      font-family: var(--mono);
+      font-size: 14px;
+    }
+
+    .deck-controls button {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    .deck-controls button:hover {
+      background: rgba(20, 184, 166, 0.55);
+    }
+
+    /* Clickable file pill & large reader modal (outside fixed stage) */
+    .file-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 0.9em;
+      font-weight: 700;
+      color: var(--teal-dark);
+      background: var(--teal-soft);
+      border: 1.5px solid var(--teal);
+      padding: 3px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .file-trigger:hover {
+      background: #99f6e4;
+      transform: translateY(-1px);
+    }
+
+    .file-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+    }
+
+    .file-modal.open {
+      display: flex;
+    }
+
+    .file-modal-box {
+      width: min(1080px, 94vw);
+      max-height: 88vh;
+      background: #ffffff;
+      color: var(--ink);
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      font-family: var(--sans);
+    }
+
+    .file-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 26px;
+      background: #0f172a;
+      color: #f8fafc;
+    }
+
+    .file-modal-title {
+      font-family: var(--mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: #5eead4;
+    }
+
+    .file-modal-close {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: var(--mono);
+      font-size: 14px;
+    }
+
+    .file-modal-close:hover {
+      background: rgba(239, 68, 68, 0.75);
+    }
+
+    .file-trigger--cta {
+      align-self: flex-start;
+      margin-top: auto;
+      padding: 10px 18px;
+      font-size: 16px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(15, 118, 110, 0.14);
+    }
+
+    .file-modal-body {
+      padding: 26px 32px;
+      padding: 28px 36px;
+      overflow-y: auto;
+      font-size: 16px;
+      font-size: 17px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      font-family: var(--mono);
+      font-family: var(--sans);
+      background: #f8fafc;
+      color: #0f172a;
+    }
+
+    .file-modal-body h1 {
+      font-size: 26px;
+      font-weight: 800;
+      margin: 0 0 14px;
+      color: var(--ink);
+    }
+
+    .file-modal-body h2 {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 22px 0 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--line);
+      color: var(--teal-dark);
+    }
+
+    .file-modal-body p {
+      margin: 0 0 12px;
+    }
+
+    .file-modal-body blockquote {
+      margin: 0 0 16px;
+      padding: 12px 16px;
+      border-left: 4px solid var(--teal);
+      background: #ffffff;
+      border-radius: 0 8px 8px 0;
+      color: var(--ink-soft);
+    }
+
+    .file-modal-body ul {
+      margin: 0 0 14px;
+      padding-left: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    color: #0f172a;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="deck-viewport">
+    <div class="deck-stage" id="stage">
+
+      <!-- SLIDE 1: COVER -->
+      <section class="slide slide--dark active">
+        <div class="slide-inner">
+          <div class="s-head">
+            <div>
+              <div class="kicker"><span class="kicker-dot"></span> AI-SDLC · BÀI TẬP CUỐI KHÓA SDD TRÊN MEDBOOK</div>
+            </div>
+            <div class="slide-num">01 / 15</div>
+          </div>
+
+          <div class="s-body" style="justify-content: space-between; padding: 12px 0;">
+            <div>
+              <div style="display:flex; gap:12px; margin-bottom:22px;">
+                <span class="badge b-teal">FEATURE 002 · F11</span>
+                <span class="badge b-amber">GITHUB SPEC-KIT v0.16.2</span>
+                <span class="badge b-slate">BRANCH: feature/booking-reservation-expiration</span>
+              </div>
+              <h1 style="font-size:74px; font-weight:800; line-height:1.1; letter-spacing:-0.03em; max-width:1520px;">
+                Booking Reservation &amp; Expiration
+              </h1>
+              <p style="font-size:30px; color:#cbd5e1; margin-top:24px; max-width:1420px; line-height:1.42;">
+                Quy trình Specification-Driven Development (SDD), kiểm soát tương tác với AI Coding Agent, thiết kế hệ
+                thống và kiểm chứng bảo vệ code cũ trên MedBook.
+              </p>
+            </div>
+
+            <div class="grid-4 anim d2">
+              <div class="card">
+                <div class="metric-big">15 FR</div>
+                <div class="metric-label">21 Acceptance Scenarios · 0 mơ hồ</div>
+              </div>
+              <div class="card">
+                <div class="metric-big">43 Tasks</div>
+                <div class="metric-label">42/43 hoàn thành · 0 lỗi Analyze</div>
+              </div>
+              <div class="card">
+                <div class="metric-big">174/174</div>
+                <div class="metric-label">Test API tích hợp PASS (0 fail)</div>
+              </div>
+              <div class="card">
+                <div class="metric-big">54 / 16</div>
+                <div class="metric-label">100% HT-AC &amp; HT-BR truy vết</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="s-foot">
+            <span>MedBook · Node 20 · Express 4 · PostgreSQL 16 · Vanilla ES Modules</span>
+            <span>Nhấn → hoặc Space để chuyển slide</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: INSTRUCTOR GUIDELINES FROM NOTEBOOKLM -->
+      <section class="slide">
+        <div class="slide-inner">
+          <div class="s-head">
+            <div>
+              <div class="kicker"><span class="kicker-dot"></span> KHUYẾN NGHỊ TỪ BÀI GIẢNG &amp; HƯỚNG DẪN MÔN HỌC
+              </div>
+              <h2 class="s-title">Tiêu chí chấm điểm &amp; Nguyên tắc sống còn khi dùng AI</h2>
+            </div>
+            <div class="slide-num">02 / 15</div>
+          </div>
+
+          <div class="s-body">
+            <div class="grid-1-2">
+              <div class="card card--teal anim d1">
+                <div class="card-title">Trọng số đánh giá (100%) <span class="badge b-teal">AI-SDLC</span></div>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Tiêu chí</th>
+                      <th>Tỷ trọng</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Tính đúng đắn chức năng (khớp Spec)</td>
+                      <td><b>20%</b></td>
+                    </tr>
+                    <tr>
+                      <td>Tuân thủ quy trình SDD (Spec-Kit + Commit)</td>
+                      <td><b>15%</b></td>
+                    </tr>
+                    <tr>
+                      <td>Chất lượng &amp; độ đầy đủ Đặc tả</td>
+                      <td><b>15%</b></td>
+                    </tr>
+                    <tr>
+                      <td>Chất lượng Bộ kiểm thử (AC + Regression)</td>
+                      <td><b>15%</b></td>
+                    </tr>
+                    <tr>
+                      <td>Xử lý Change Request &amp; Nhất quán Spec-Code</td>
+                      <td><b>15%</b></td>
+                    </tr>
+                    <tr>
+                      <td>Khả năng truy vết 3 chiều (Traceability)</td>
+                      <td><b>10%</b></td>
+                    </tr>
+                    <tr>
+                      <td>Năng lực dùng AI, rà soát &amp; giải trình</td>
+                      <td><b>10%</b></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div style="display:flex; flex-direction:column; gap:18px;">
+                <div class="card card--crimson anim d2">
+                  <div class="card-title">1. Chống Context Drift — Không để AI tự bịa <span class="badge b-crimson">BẮT
+                      BUỘC</span></div>
+                  <ul class="list">
+                    <li><b>Spec không phải tài liệu trang trí:</b> Không "vibe coding" trong chat; mọi rule phải ghi vào
+                      <code>spec.md</code> để điều khiển code.
+                    </li>
+                    <li><b>Dấu hiệu lỗi nặng:</b> Xuất hiện nhánh <code>if-else</code> nghiệp vụ trong code nhưng không
+                      có trong <code>spec.md</code>.</li>
+                  </ul>
+                </div>
+
+                <div class="card card--amber anim d3">
+                  <div class="card-title">2. Cấm viết Test theo Code — Phải bám AC <span class="badge b-amber">QUY TẮC
+                      VÀNG</span></div>
+                  <ul class="list">
+                    <li>Không để AI viết code xong rồi tự sinh unit test theo code đó (xanh 100% nhưng sai nghiệp vụ).
+                    </li>
+                    <li>Ánh xạ bắt buộc: <b>Business Rule → Acceptance Criteria → Test Case</b>; giữ xanh 100%
+                      <b>Regression Gate</b> cũ.
+                    </li>
+                  </ul>
+                </div>
+
+                <div class="card card--ink anim d4">
+                  <div class="card-title">3. 3 điểm ăn tiền khi Bảo vệ &amp; Nhật ký AI</div>
+                  <ul class="list">
+                    <li>Lưu lại prompt quan trọng + phân tích lý do + lỗi AI bị phản biện; làm nổi bật <b>Security &amp;
+                        Technical Debt</b>.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="s-foot">
+            <span>Nguồn: NotebookLM · AI-SDLC Bài tập lớn, Session 3–4, Buổi học 16/12 &amp; 23/12</span>
+            <span>Slide 02</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: SDD WORKFLOW OVERVIEW -->
+      <section class="slide">
+        <div class="slide-inner">
+          <div class="s-head">
+            <div>
+              <div class="kicker"><span class="kicker-dot"></span> TOÀN CẢNH QUY TRÌNH THỰC HIỆN (00-WORK-LOG.MD)</div>
+              <h2 class="s-title">Chuỗi 6 bước SDD tuần tự — Đầu vào, Thao tác AI &amp; Commit</h2>
+            </div>
+            <div class="slide-num">03 / 15</div>
+          </div>
+
+          <div class="s-body">
+            <div class="flow-row anim d1">
+              <div class="flow-box" style="border-top:4px solid var(--ink);">
+                <div class="flow-step">BƯỚC 0 · 237b8db</div>
+                <h4>Nền tảng &amp; Constitution</h4>
+                <p>Scan code hiện tại → cập nhật <code>boi-canh-chung</code> v0.2 (8 bảng, 24 API) &amp;
+                  <code>constitution</code> v1.2.0. Dựng Docker v1 tái hiện lỗi.
+                </p>
+              </div>
+              <div class="flow-box" style="border-top:4px solid var(--teal);">
+                <div class="flow-step">BƯỚC 1 · c06818f → bb5ae1f</div>
+                <h4>Specify &amp; Clarify</h4>
+                <p>Tách brief gọn → <code>01-clarification-questions</code> (12 câu) → <code>/speckit-specify</code> +
+                  <code>/speckit-clarify</code> chốt Q1–Q3 &amp; 5 câu mở.
+                </p>
+              </div>
+              <div class="flow-box" style="border-top:4px solid var(--amber);">
+                <div class="flow-step">BƯỚC 1.5 · bb5ae1f</div>
+                <h4>BA Review Spec</h4>
+                <p>Soi <code>spec.md</code> vs code thật → bắt 8 lỗi AI (<code>ERR-01..08</code>). Human phản biện giữ
+                  nguyên luồng 001 (Cách 2).</p>
+              </div>
+              <div class="flow-box" style="border-top:4px solid var(--teal);">
+                <div class="flow-step">BƯỚC 2–3 · fafcd25 → 033009d</div>
+                <h4>Plan, Checklist &amp; Review</h4>
+                <p><code>/speckit-plan</code> (5 file) → <code>04-architecture-blueprint</code> →
+                  <code>/speckit-checklist</code> (15/15) → SA &amp; FE Review (<code>REV</code>, <code>FE</code>).
+                </p>
+              </div>
+              <div class="flow-box" style="border-top:4px solid var(--ink);">
+                <div class="flow-step">BƯỚC 4 · 14c6fc1</div>
+                <h4>Tasks &amp; Analyze</h4>
+                <p><code>/speckit-tasks</code> sinh 43 tasks gắn mã AC → <code>/speckit-analyze</code> đạt <b>0 CRITICAL
+                    / 0 HIGH</b> (Gate 1 PASS).</p>
+              </div>
+              <div class="flow-box" style="border-top:4px solid var(--teal);">
+                <div class="flow-step">BƯỚC 5 · 2299a97 → 9e5d463</div>
+                <h4>Implement &amp; Verify</h4>
+                <p><code>/speckit-implement</code> 42/43 tasks → Docker <code>medbookv2</code> (:4301) → <b>174/174 API
+                    PASS</b> &amp; 54/54 AC truy vết.</p>
+              </div>
+            </div>
+
+            <div class="card anim d2">
+              <div class="card-title">Lịch sử Git Commit tách bạch đúng trình tự SDD <span class="badge b-teal">10
+                  COMMITS TUẦN TỰ</span></div>
+              <p style="font-size:18px; color:var(--ink-soft); line-height:1.55;">
+                <code>237b8db</code> đồng bộ skills &amp; constitution → <code>c06818f</code> brief &amp; câu hỏi →
+                <code>bb5ae1f</code> specify, clarify &amp; BA review → <code>fafcd25</code> plan &amp; contracts →
+                <code>57f581b</code> checklist &amp; review notes → <code>033009d</code> frontend review →
+                <code>14c6fc1</code> tasks &amp; analyze → <code>2299a97</code> implement → <code>9e5d463</code> manual
+                test &amp; scripts.
+              </p>
+            </div>
+          </div>
+
+          <div class="s-foot">
+            <span>Nguyên tắc VII: Tài liệu trước, code sau · Không gộp chung thành 1 commit</span>
+            <span>Slide 03</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: STEP 0 -->
+      <section class="slide">
+        <div class="slide-inner">
+          <div class="s-head">
+            <div>
+              <div class="kicker"><span class="kicker-dot"></span> BƯỚC 0 · ĐỒNG BỘ MÔI TRƯỜNG &amp; HIỆN TRẠNG</div>
+              <h2 class="s-title">Cập nhật Context v0.2 &amp; Chuẩn hóa Constitution v1.2.0</h2>
+            </div>
+            <div class="slide-num">04 / 15</div>
+          </div>
+
+          <div class="s-body" style="gap:18px;">
+            <div class="grid-2" style="align-items: stretch;">
+              <div class="card card--ink anim d1" style="display:flex; flex-direction:column; gap:12px; padding:24px 28px;">
+                <div class="card-title" style="margin-bottom:4px;">
+                  <span>1. Scan Source &amp; Cập nhật <code>boi-canh-chung</code> v0.2</span>
+                  <span class="badge b-slate">CONTEXT SYNC</span>
+                </div>
+                <div style="background:#f8fafc; border-left:4px solid #64748b; padding:12px 16px; border-radius:10px; font-size:16.5px; line-height:1.48;">
+                  <div style="font-family:var(--mono); font-size:12px; font-weight:700; color:#475569; text-transform:uppercase; margin-bottom:4px;">Đầu vào</div>
+                  Repo MedBook (đã hoàn thành <code>001-waitlist-management</code>) và tài liệu <code>10-nguyen-tac-va-rang-buoc.md</code>.
+                </div>
+                <div style="background:#fffbeb; border-left:4px solid var(--amber); padding:12px 16px; border-radius:10px; font-size:16.5px; line-height:1.48;">
+                  <div style="font-family:var(--mono); font-size:12px; font-weight:700; color:var(--amber); text-transform:uppercase; margin-bottom:4px;">Phát hiện lệch</div>
+                  Bộ <code>boi-canh-chung/</code> đang dừng ở Day 1 (6 bảng, 16 API), trong khi code thực tế đã có <b>8 bảng, 24 API, sweeper nền 30s, bộ hồi quy &amp; Playwright E2E</b>.
+                </div>
+                <div style="background:#f0fdfa; border-left:4px solid var(--teal); padding:12px 16px; border-radius:10px; font-size:16.5px; line-height:1.48;">
+                  <div style="font-family:var(--mono); font-size:12px; font-weight:700; color:var(--teal-dark); text-transform:uppercase; margin-bottom:4px;">Xử lý</div>
+                  Cho AI scan toàn bộ <code>src/</code>, <code>tests/</code>, <code>.github/workflows/</code> để cập nhật đủ 10 file tài liệu lên <b>v0.2</b> (bổ sung <code>HT-GAP-25, 26</code>).
+                </div>
+              </div>
+
+              <div class="card card--teal anim d2" style="display:flex; flex-direction:column; gap:12px; padding:24px 28px;">
+                <div class="card-title" style="margin-bottom:4px;">
+                  <span>2. Chuẩn hóa Spec-Kit &amp; <code>constitution.md</code> v1.2.0</span>
+                  <span class="badge b-teal">GOVERNANCE</span>
+                </div>
+                <div style="background:#f8fafc; border-left:4px solid #64748b; padding:12px 16px; border-radius:10px; font-size:16.5px; line-height:1.48;">
+                  <div style="font-family:var(--mono); font-size:12px; font-weight:700; color:#475569; text-transform:uppercase; margin-bottom:4px;">Đồng bộ Antigravity</div>
+                  Chuyển 10 skills <code>speckit-*</code> sang <code>.agents/skills/</code> để gợi ý lệnh <code>/</code>; xóa <code>.specify/</code> rỗng ở thư mục gốc tránh nhận nhầm repo.
+                </div>
+                <div style="background:#f0fdfa; border-left:4px solid var(--teal); padding:12px 16px; border-radius:10px; font-size:16.5px; line-height:1.48;">
+                  <div style="font-family:var(--mono); font-size:12px; font-weight:700; color:var(--teal-dark); text-transform:uppercase; margin-bottom:4px;">Nâng Constitution v1.1.0 → v1.2.0</div>
+                  Mở rộng Nguyên tắc I bảo vệ <b>24 endpoint</b> &amp; toàn bộ 4 bộ test; bổ sung <code>test:trace</code> và <code>test:e2e</code> vào Gate 2.
+                </div>
+                <div style="background:#ecfdf5; border-left:4px solid #059669; padding:12px 16px; border-radius:10px; font-size:16.5px; line-height:1.48;">
+                  <div style="font-family:var(--mono); font-size:12px; font-weight:700; color:#047857; text-transform:uppercase; margin-bottom:4px;">Kiểm chứng ngay</div>
+                  Chạy <code>node scripts/check-traceability.js</code> đạt <b>54/54 AC, 16/16 BR</b>.
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-4 anim d3">
+              <div class="card" style="padding:14px 20px; display:flex; align-items:center; justify-content:space-between;">
+                <span style="font-size:16px; color:var(--ink-soft);">Bối cảnh chung</span>
+                <b style="font-family:var(--mono); font-size:20px; color:var(--teal);">v0.2 · 8 bảng</b>
+              </div>
+              <div class="card" style="padding:14px 20px; display:flex; align-items:center; justify-content:space-between;">
+                <span style="font-size:16px; color:var(--ink-soft);">Hợp đồng API</span>
+                <b style="font-family:var(--mono); font-size:20px; color:var(--teal);">24 endpoints</b>
+              </div>
+              <div class="card" style="padding:14px 20px; display:flex; align-items:center; justify-content:space-between;">
+                <span style="font-size:16px; color:var(--ink-soft);">Constitution</span>
+                <b style="font-family:var(--mono); font-size:20px; color:var(--amber);">v1.2.0</b>
+              </div>
+              <div class="card" style="padding:14px 20px; display:flex; align-items:center; justify-content:space-between;">
+                <span style="font-size:16px; color:var(--ink-soft);">Traceability Gate</span>
+                <b style="font-family:var(--mono); font-size:20px; color:#059669;">54/54 AC</b>
+              </div>
+            </div>
+          </div>
+
+                  <div class="s-foot">
+                    <span>Commit: 237b8db · Đầu ra: context/boi-canh-chung/ v0.2, constitution.md v1.2.0,
+                      .agents/skills/</span>
+                    <span>Slide 04</span>
+                  </div>
+              </div>
+      </section>
+
+      <!-- SLIDE 5: STEP 1A SPECIFY -->
+      <section class="slide">
+        <div class="slide-inner">
+          <div class="s-head">
+            <div>
+              <div class="kicker"><span class="kicker-dot"></span> BƯỚC 1 (PHẦN A) · TỪ 3 DÒNG THÔ → 01-FEATURE-BRIEF.MD
+              </div>
+              <h2 class="s-title">Prompt ban đầu, Phản biện rút gọn &amp; Cấu trúc 01-feature-brief.md</h2>
+            </div>
+            <div class="slide-num">05 / 15</div>
+          </div>
+
+          <div class="s-body">
+            <div class="grid-2" style="align-items: stretch;">
+              <div class="card card--ink anim d1"
+                style="display:flex; flex-direction:column; gap:12px; padding:24px 26px;">
+                <div class="card-title" style="margin-bottom:2px;">
+                  <span>Đầu vào, Prompt &amp; Phản biện AI</span>
+                  <span class="badge b-amber">ITERATION</span>
+                </div>
+                <div
+                  style="background:#fffbeb; border-left:4px solid var(--amber); padding:11px 15px; border-radius:10px; font-size:15.5px; line-height:1.45; color:#1e293b;">
+                  <div
+                    style="font-family:var(--mono); font-size:12px; font-weight:700; color:var(--amber); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">
+                    1. Đầu vào ban đầu (Khách hàng + Bối cảnh)</div>
+                  <b>Yêu cầu thô (F11):</b> <i>"Cho phép giữ chỗ tạm thời khi đặt lịch. Tự động hủy giữ chỗ và giải
+                    phóng khung giờ khi hết hạn. Xử lý các yêu cầu đặt lịch đồng thời."</i>
+                  <div style="margin-top:4px; font-size:14.5px; color:var(--ink-soft);">Kèm tham chiếu:
+                    <code>boi-canh-chung/</code> v0.2 &amp; mẫu <code>yeu-cau-chuc-nang-moi.md</code></div>
+                </div>
+                <div
+                  style="background:#f1f5f9; border-left:4px solid #64748b; padding:11px 15px; border-radius:10px; font-size:15.5px; line-height:1.45; color:#1e293b;">
+                  <div
+                    style="font-family:var(--mono); font-size:12px; font-weight:700; color:#334155; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">
+                    2. Prompt đã dùng</div>
+                  <i>"Đóng vai chuyên gia nghiệp vụ phần mềm bệnh viện, mở rộng yêu cầu thô 3 dòng (Booking
+                    Reservation and Expiration) thành yêu cầu chức năng chi tiết hơn, tham khảo
+                    <code>yeu-cau-chuc-nang-moi.md</code>, nhưng lưu ý còn làm tiếp Business context và
+                    Architecture context."</i>
+                </div>
+                <div
+                  style="background:#fef2f2; border-left:4px solid var(--crimson); padding:11px 15px; border-radius:10px; font-size:15.5px; line-height:1.45; color:#1e293b;">
+                  <div
+                    style="font-family:var(--mono); font-size:12px; font-weight:700; color:var(--crimson); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">
+                    3. Kết quả AI (Quá chi tiết)</div>
+                  Sinh ra bản chi tiết quá mức cần thiết cho đầu vào (<code>yeu-cau-chuc-nang-giu-cho-tam-thoi.md</code>
+                  → <code>01-functional-requirements.md</code> — <b>43 FR, 16 AC</b>).
+                </div>
+                <div
+                  style="background:#f0fdfa; border-left:4px solid var(--teal); padding:11px 15px; border-radius:10px; font-size:15.5px; line-height:1.45; color:#1e293b;">
+                  <div
+                    style="font-family:var(--mono); font-size:12px; font-weight:700; color:var(--teal-dark); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">
+                    4. Human điều chỉnh</div>
+                  Giữ bản 43 FR làm tài liệu tham chiếu; yêu cầu AI rút gọn về đúng chuẩn đầu vào thô (~40 dòng) thành
+                  <button type="button" class="file-trigger" data-open-file="brief"
+                    title="Bấm để xem nội dung file">01-feature-brief.md ↗</button>
+                  để chạy Spec-Kit chuẩn luồng.
+                </div>
+              </div>
+
+              <div class="card card--teal anim d2"
+                style="display:flex; flex-direction:column; justify-content:space-between; padding:28px 30px;">
+                <div class="card-title">
+                  <span>Cấu trúc 4 phần của <code>01-feature-brief.md</code></span>
+                  <span class="badge b-teal">ĐẦU VÀO SPEC-KIT</span>
+                </div>
+                <table style="font-size:18px;">
+                  <thead>
+                    <tr>
+                      <th style="width:27%;">Mục trong file</th>
+                      <th>Nội dung tóm tắt &amp; Thông tin liên quan</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><b>1. Bối cảnh</b></td>
+                      <td>Tóm tắt MedBook hiện tại: đã có đặt/hủy 1 bước + <b>Waitlist &amp; Offer Engine
+                          (15p)</b> từ <code>context/boi-canh-chung/</code>.</td>
+                    </tr>
+                    <tr>
+                      <td><b>2. Vấn đề</b></td>
+                      <td><code>POST /api/appointments</code> hiện khóa slot luôn 1 bước → dễ mất slot khi
+                        thao tác, giam slot khi bỏ dở, cần xử lý đồng thời.</td>
+                    </tr>
+                    <tr>
+                      <td><b>3. Yêu cầu mới</b></td>
+                      <td>4 ý cốt lõi: Giữ chỗ tạm (TTL) · Tự động hết hạn &amp; giải phóng · Xử lý đồng thời
+                        · Hiển thị cho Patient &amp; Staff.</td>
+                    </tr>
+                    <tr>
+                      <td><b>4. Điểm cần làm rõ</b></td>
+                      <td>Gợi ý câu hỏi mở cho <b>Business Context</b> (TTL, gia hạn, quyền Staff) &amp;
+                        <b>Architecture Context</b> (bảng, sweeper, múi giờ, Nguyên tắc I).
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="s-foot">
+            <span>Đầu ra: 01-feature-brief.md (bấm nút để đọc full) · Tham chiếu: 01-functional-requirements.md
+              (43 FR)</span>
+            <span>Slide 05</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: REPRODUCE PROBLEM ON FINALMEDBOOKV1 -->
+      <section class="slide">
+        <div class="slide-inner">
+          <div class="s-head" style="margin-bottom:18px; padding-bottom:14px;">
+            <div>
+              <div class="kicker"><span class="kicker-dot"></span> BƯỚC 1 (TIẾP) · KIỂM CHỨNG TRÊN DOCKER FINALMEDBOOKV1 (:4300)</div>
+              <h2 class="s-title">Tái hiện 3 vấn đề của <code>01-feature-brief.md</code> &amp; 4 lỗi nghiệp vụ tồn đọng</h2>
+            </div>
+            <div class="slide-num">06 / 15</div>
+          </div>
+
+          <div class="s-body" style="gap:16px;">
+            <div class="grid-3" style="align-items: stretch; gap:18px;">
+              <div class="card card--crimson anim d1" style="padding:18px 20px;">
+                <div class="card-title" style="font-size:19px; margin-bottom:8px;">
+                  <span>1. Đặt 1 bước &amp; Mất slot</span>
+                  <span class="badge b-crimson">HT-BR-06</span>
+                </div>
+                <p style="font-size:16px; line-height:1.45; color:#1e293b;">
+                  An &amp; Linh cùng mở slot <code>08:00</code>. Linh bấm <b>"Giữ chỗ"</b> → tạo luôn lịch <code>booked</code>. An bấm sau bị <code>409</code> (không có giữ chỗ tạm).
+                </p>
+              </div>
+
+              <div class="card card--amber anim d2" style="padding:18px 20px;">
+                <div class="card-title" style="font-size:19px; margin-bottom:8px;">
+                  <span>2. Bỏ quên → Giam slot</span>
+                  <span class="badge b-amber">NO EXPIRATION</span>
+                </div>
+                <p style="font-size:16px; line-height:1.45; color:#1e293b;">
+                  Huy bấm <b>"Giữ chỗ"</b> rồi đóng tab. Lịch <code>booked</code> nằm mãi ở màn hình Staff, không có <code>expiresAt</code>, không tự giải phóng.
+                </p>
+              </div>
+
+              <div class="card card--ink anim d3" style="padding:18px 20px;">
+                <div class="card-title" style="font-size:19px; margin-bottom:8px;">
+                  <span>3. Đặt đồng thời cùng slot</span>
+                  <span class="badge b-slate">CONCURRENCY</span>
+                </div>
+                <p style="font-size:16px; line-height:1.45; color:#1e293b;">
+                  2 request song song (<code>Start-Job</code>) → 1 <code>201</code>, 1 <code>409</code>, nhưng mới khóa ở đặt 1 bước; chưa có giữ chỗ tạm &amp; hết hạn.
+                </p>
+              </div>
+            </div>
+
+            <div class="card card--teal anim d4" style="padding:18px 24px;">
+              <div class="card-title" style="font-size:19px; margin-bottom:10px;">
+                <span>4 Lỗi nghiệp vụ tồn đọng phát hiện thêm trên App cũ (<code>08-khoang-trong.md</code>)</span>
+                <span class="badge b-teal">LEGACY GAPS</span>
+              </div>
+              <table style="font-size:16px;">
+                <thead>
+                  <tr>
+                    <th style="width:12%; padding:8px 10px;">Mã</th>
+                    <th style="width:12%; padding:8px 10px;">Vai trò</th>
+                    <th style="width:32%; padding:8px 10px;">Lỗi nghiệp vụ tồn đọng</th>
+                    <th style="width:44%; padding:8px 10px;">Cách tái hiện trên <code>:4300</code></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td style="padding:9px 10px;"><code>HT-GAP-03</code></td>
+                    <td style="padding:9px 10px;">Bệnh nhân</td>
+                    <td style="padding:9px 10px;"><b>Đặt được 2 bác sĩ trùng giờ</b></td>
+                    <td style="padding:9px 10px;">Đặt <code>09:00</code> ngày mai BS. A → đặt tiếp <code>09:00</code> cùng ngày BS. B ⇒ cho đặt cả 2.</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:9px 10px;"><code>HT-GAP-04</code></td>
+                    <td style="padding:9px 10px;">Bệnh nhân</td>
+                    <td style="padding:9px 10px;"><b>Đặt được slot đã qua giờ hôm nay</b></td>
+                    <td style="padding:9px 10px;">Buổi chiều (<code>15:00</code>) xem lịch hôm nay ⇒ slot sáng (<code>08:00</code>, <code>09:30</code>…) vẫn đặt được.</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:9px 10px;"><code>HT-GAP-05</code></td>
+                    <td style="padding:9px 10px;">Nhân viên</td>
+                    <td style="padding:9px 10px;"><b>Tạo được khung giờ "ngược" (<code>end &lt; start</code>)</b></td>
+                    <td style="padding:9px 10px;">Ở form <i>Thêm khung giờ</i>, nhập <code>10:00</code> → <code>09:00</code> ⇒ tạo thành công slot <code>10:00–09:00</code>.</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:9px 10px;"><code>HT-GAP-05</code></td>
+                    <td style="padding:9px 10px;">Nhân viên</td>
+                    <td style="padding:9px 10px;"><b>Tạo nhiều slot trùng/chồng giờ 1 BS</b></td>
+                    <td style="padding:9px 10px;">Cùng BS, cùng ngày, nhập <code>09:00–09:30</code> bấm 2 lần (hoặc <code>08:30–09:00</code> đè <code>08:00–09:00</code>) ⇒ tạo cả 2.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="s-foot">
+            <span>Docker: finalmedbookv1 (:4300) · DB override 15432:5432 · GET /health → 200 OK</span>
+            <span>Slide 06</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: STEP 1B CLARIFY -->
+      <section class="slide">
+        <div class="slide-inner">
+          <div class="s-head">
+            <div>
+              <div class="kicker"><span class="kicker-dot"></span> BƯỚC 1 (PHẦN B) · /SPECKIT-CLARIFY (5 TÌNH HUỐNG MỞ)
+              </div>
+              <h2 class="s-title">Trả lời 5 câu hỏi làm rõ của AI — Khóa sạch điểm mơ hồ</h2>
+            </div>
+            <div class="slide-num">07 / 15</div>
+          </div>
+
+          <div class="s-body">
+            <div class="card anim d1">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:22%;">Tình huống AI hỏi</th>
+                    <th style="width:28%;">Vì sao quan trọng?</th>
+                    <th style="width:36%;">Human trả lời &amp; Lý do</th>
+                    <th style="width:14%;">Mã Spec</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><b>1. Cooldown giữ lại cùng slot?</b></td>
+                    <td>Tránh giữ nối liên tục nhưng tăng độ phức tạp.</td>
+                    <td><b>Không áp dụng cooldown</b> — hủy/hết hạn xong giữ lại được ngay nếu slot trống.</td>
+                    <td><code>FR-006</code></td>
+                  </tr>
+                  <tr>
+                    <td><b>2. Thông tin thêm ở Bước 2?</b></td>
+                    <td>Bảng <code>patients</code> chỉ có tên + SĐT; thêm trường mới phải đổi schema.</td>
+                    <td><b>Không thêm trường mới</b> — chỉ hiện sẵn tên, SĐT, chi tiết slot, đếm ngược &amp; chọn
+                      <code>type</code>.
+                    </td>
+                    <td><code>FR-005</code></td>
+                  </tr>
+                  <tr>
+                    <td><b>3. Chiều ngược lại với Waitlist?</b></td>
+                    <td>Bệnh nhân A vừa giữ chỗ 09:00 vừa nằm danh sách chờ slot 14:00.</td>
+                    <td><b>Tách độc lập 2 hàng đợi</b> (chỉ chặn nếu trùng ngày+giờ), không sửa logic chọn ứng viên 001.
+                    </td>
+                    <td><code>FR-014</code></td>
+                  </tr>
+                  <tr>
+                    <td><b>4. Hết hạn giữ chỗ có gọi Offer Engine?</b></td>
+                    <td>Slot vốn đang trống, chưa từng thành lịch hẹn.</td>
+                    <td><b>Không</b> — chỉ mở lại slot trống bình thường (Offer Engine chỉ chạy khi hủy lịch/mở slot).
+                    </td>
+                    <td><code>FR-006</code></td>
+                  </tr>
+                  <tr>
+                    <td><b>5. Múi giờ &amp; ngưỡng sát giờ?</b></td>
+                    <td>DB chạy UTC, slot nhập giờ VN (<code>HT-GAP-23</code> dễ lệch 7 tiếng).</td>
+                    <td>Chuẩn hóa <b><code>UTC+7</code> (<code>Asia/Ho_Chi_Minh</code>)</b>, ngưỡng tối thiểu <b>30
+                        phút</b> trước giờ khám.</td>
+                    <td><code>FR-004</code></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="s-foot">
+            <span>Kết quả: Toàn bộ Clarifications được ghi vào spec.md · 0 [NEEDS CLARIFICATION]</span>
+            <span>Slide 07</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: STEP 1.5 BA REVIEW -->
+      <section class="slide">
+        <div class="slide-inner">
+          <div class="s-head">
+            <div>
+              <div class="kicker"><span class="kicker-dot"></span> BƯỚC 1.5 · BA REVIEW &amp; PHẢN BIỆN AI
+                (02-AI-ERRORS-LOG.MD)</div>
+              <h2 class="s-title">Bắt 8 lỗi AI tự sinh trong Spec &amp; Phản biện giữ nguyên code cũ 001</h2>
+            </div>
+            <div class="slide-num">08 / 15</div>
+          </div>
+
+          <div class="s-body">
+            <div class="grid-2">
+              <div class="card card--crimson anim d1">
+                <div class="card-title">3 Lỗi High phát hiện khi đối chiếu <span class="badge b-crimson">8/8 ĐÃ
+                    SỬA</span></div>
+                <ul class="list">
+                  <li><b>ERR-01 (Mâu thuẫn nội bộ):</b> AI sửa <code>FR-012</code> cấm staff chặn slot, nhưng quên sửa
+                    câu cũ ở <code>US4 Independent Test</code>.</li>
+                  <li><b>ERR-02 (Xung đột hợp đồng cũ):</b> Khóa <code>pending offer</code> ở <code>FR-014</code> nhưng
+                    giữ <code>POST /api/appointments</code> cũ tạo mâu thuẫn hai đường.</li>
+                  <li><b>ERR-03 (Thiếu AC — Nguyên tắc VIII):</b> Thiếu AC cho quyền sở hữu <code>403</code>, giữ tuần
+                    tự slot thứ 2, idempotent confirm lần 2.</li>
+                </ul>
+              </div>
+
+              <div class="card card--teal anim d2">
+                <div class="card-title">Phản biện Human &amp; Sửa biên (ERR-04 → 08) <span class="badge b-teal">ĐIỂM
+                    NHẤN</span></div>
+                <ul class="list">
+                  <li><b>Human phản biện ERR-02 &amp; ERR-04:</b> Chốt <b>Cách 2</b> — không chặn và không trừ
+                    <code>pending offer</code> khỏi bộ đếm, vì người đặt trực tiếp nhanh tay vẫn được phép đặt trước
+                    người chờ (nếu đặt xong trước thì offer tự thành <code>superseded</code> như code 001 sẵn có).
+                  </li>
+                  <li><b>ERR-06 (Lỗi biên 0 giây):</b> Đổi từ chối sát giờ từ <code>&lt; 30 phút</code> sang
+                    <b><code>&lt;= 30 phút</code></b> (tránh tạo giữ chỗ hạn 0 giây).
+                  </li>
+                  <li><b>ERR-07 &amp; ERR-08:</b> Bổ sung bảng nguồn quyết định (Nguyên tắc VI) và chuẩn hóa
+                    <code>SC-001</code> đo được.
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="s-foot">
+            <span>Commit: bb5ae1f · Quy trình: Ghi log lỗi trước → Cập nhật spec.md → Đánh dấu đã sửa</span>
+            <span>Slide 08</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 8: STEP 2 & 3 PLAN, CHECKLIST, SA & FE REVIEW -->
+      <section class="slide">
+        <div class="slide-inner">
+          <div class="s-head">
+            <div>
+              <div class="kicker"><span class="kicker-dot"></span> BƯỚC 2 &amp; 3 · /SPECKIT-PLAN, CHECKLIST &amp;
+                REVIEW KIẾN TRÚC / UI</div>
+              <h2 class="s-title">Thiết kế kỹ thuật &amp; Chốt 3 lớp rà soát trước khi chia Task</h2>
+            </div>
+            <div class="slide-num">09 / 15</div>
+          </div>
+
+          <div class="s-body">
+            <div class="grid-3">
+              <div class="card card--teal anim d1">
+                <div class="card-title">1. /speckit-plan &amp; Blueprint <span class="badge b-teal">fafcd25</span></div>
+                <ul class="list">
+                  <li>Sinh 5 file chuẩn: <code>plan.md</code>, <code>research.md</code>, <code>data-model.md</code>,
+                    <code>contracts/reservations-api.md</code>, <code>quickstart.md</code>.
+                  </li>
+                  <li>Đóng gói <code>04-architecture-blueprint.md</code> kèm 5 sơ đồ Mermaid, ma trận trade-off &amp; 7
+                    rủi ro (<code>R-01..07</code>).</li>
+                  <li>Constitution Check: đạt <b>8/8 nguyên tắc</b>.</li>
+                </ul>
+              </div>
+
+              <div class="card card--amber anim d2">
+                <div class="card-title">2. Checklist &amp; SA Review <span class="badge b-amber">57f581b</span></div>
+                <ul class="list">
+                  <li><b>CHK014:</b> Chốt dứt khoát <code>POST /api/appointments</code> cũ trả <code>409</code> cho mọi
+                    slot có <code>reservation</code> hiệu lực (giải trình vào Complexity Tracking).</li>
+                  <li><b>CHK015:</b> Đồng bộ nguyên văn thông báo <code>409</code> của <code>PUT /api/slots/:id</code>.
+                  </li>
+                  <li><b>REV-01..03:</b> Bổ sung guard ở <code>offerService.triggerForSlot</code>, check
+                    <code>expires_at &gt; now()</code> &amp; thứ tự validate 7 bước.
+                  </li>
+                </ul>
+              </div>
+
+              <div class="card card--ink anim d3">
+                <div class="card-title">3. Frontend Review (FE-01..06) <span class="badge b-slate">033009d</span></div>
+                <ul class="list">
+                  <li><b>FE-01/02:</b> Thẻ Bước 2 nổi bật + tự cuộn, pre-fill <code>#appointmentType</code>, lấy
+                    <code>patientPhone</code> từ API mới.
+                  </li>
+                  <li><b>FE-03:</b> Lưu bản sao client khi về <code>00:00</code> để hiện thẻ <i>Đã hết hạn</i> + nút
+                    <i>Giữ chỗ lại</i>.
+                  </li>
+                  <li><b>FE-05/06:</b> Staff trừ <code>activeReservation</code> ở bộ đếm; cập nhật E2E
+                    <code>HT-AC-04.1</code> sang 2 bước.
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="s-foot">
+            <span>Checklists: requirements.md (16/16) &amp; documentation-review.md (15/15) đạt 100%</span>
+            <span>Slide 09</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 9: STEP 4 & 5 TASKS, ANALYZE, IMPLEMENT -->
+      <section class="slide">
+        <div class="slide-inner">
+          <div class="s-head">
+            <div>
+              <div class="kicker"><span class="kicker-dot"></span> BƯỚC 4 &amp; 5 · /SPECKIT-TASKS, /SPECKIT-ANALYZE
+                &amp; /SPECKIT-IMPLEMENT</div>
+              <h2 class="s-title">43 Tasks theo User Story · Gate 1 Đạt · Triển khai 42/43 Tasks</h2>
+            </div>
+            <div class="slide-num">10 / 15</div>
+          </div>
+
+          <div class="s-body">
+            <div class="grid-2-1">
+              <div class="card card--teal anim d1">
+                <div class="card-title">Phân rã 43 Tasks theo 7 Phase (<code>tasks.md</code>) <span
+                    class="badge b-teal">14c6fc1</span></div>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Phase</th>
+                      <th>Phạm vi</th>
+                      <th>Tasks</th>
+                      <th>Điểm nổi bật</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><b>1–2</b></td>
+                      <td>Setup &amp; Nền tảng</td>
+                      <td><code>T001–T007</code></td>
+                      <td>Env, migration, repo, guard <code>appointmentService</code> &amp; <code>offerService</code>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td><b>3</b></td>
+                      <td>US1 · Giữ &amp; Xác nhận</td>
+                      <td><code>T008–T020</code></td>
+                      <td>8 test AC + <code>reservationService</code> + 4 endpoint + <code>reservation.js</code></td>
+                    </tr>
+                    <tr>
+                      <td><b>4</b></td>
+                      <td>US2 · Hết hạn tự động</td>
+                      <td><code>T021–T027</code></td>
+                      <td>4 test (sweeper, lazy 410, 30p, restart) + <code>setInterval</code> + <code>FE-03</code></td>
+                    </tr>
+                    <tr>
+                      <td><b>5</b></td>
+                      <td>US3 · Đồng thời</td>
+                      <td><code>T028–T033</code></td>
+                      <td>4 test đồng thời (10 người, 2 tab, ranh giới T, quá hạn) + <code>23505</code></td>
+                    </tr>
+                    <tr>
+                      <td><b>6</b></td>
+                      <td>US4 · Staff &amp; Chặn giờ</td>
+                      <td><code>T034–T040</code></td>
+                      <td><code>GET /api/reservations</code>, bọc transaction <code>updateSlot</code>,
+                        <code>staff.js</code>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td><b>7</b></td>
+                      <td>E2E &amp; Gate 2</td>
+                      <td><code>T041–T043</code></td>
+                      <td>E2E 2 bước, <code>174/174</code> API PASS, cập nhật work log</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div style="display:flex; flex-direction:column; gap:20px;">
+                <div class="card card--ink anim d2">
+                  <div class="card-title">Gate 1: /speckit-analyze <span class="badge b-teal">PASS</span></div>
+                  <ul class="list">
+                    <li><b>Độ phủ:</b> <code>15/15</code> FR · <code>5/5</code> SC · <code>0</code> task mồ côi.</li>
+                    <li><b>Phát hiện:</b> <b>0 CRITICAL, 0 HIGH</b> (chỉ 2 MEDIUM nhỏ về ghi chú).</li>
+                  </ul>
+                </div>
+
+                <div class="card card--amber anim d3">
+                  <div class="card-title">Hiện thực: /speckit-implement <span class="badge b-amber">2299a97</span></div>
+                  <ul class="list">
+                    <li>Hoàn thành <b>42/43 tasks</b> (<code>T042</code> chờ chạy thêm <code>lint</code> &amp; E2E trên
+                      host/CI).</li>
+                    <li>Build stack riêng <code>medbookv2</code> trên Docker (<code>:4301</code> / DB
+                      <code>:15433</code>).
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="s-foot">
+            <span>Commit: 14c6fc1 (tasks) → 2299a97 (implement) → 9e5d463 (scripts &amp; guide)</span>
+            <span>Slide 10</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 10: SYSTEM ARCHITECTURE & DATA MODEL -->
+      <section class="slide">
+        <div class="slide-inner">
+          <div class="s-head">
+            <div>
+              <div class="kicker"><span class="kicker-dot"></span> GIẢI THÍCH HỆ THỐNG (1/2) · KIẾN TRÚC &amp; DỮ LIỆU
+              </div>
+              <h2 class="s-title">Kiến trúc phân lớp 0 Dependency mới &amp; Bảng <code>reservations</code> độc lập</h2>
+            </div>
+            <div class="slide-num">11 / 15</div>
+          </div>
+
+          <div class="s-body">
+            <div class="grid-2">
+              <div class="card card--teal anim d1">
+                <div class="card-title">Kiến trúc phân lớp (Tuân thủ Nguyên tắc II &amp; III)</div>
+                <svg viewBox="0 0 820 430" width="100%" style="display:block; margin-top:8px;">
+                  <rect x="20" y="15" width="780" height="72" rx="12" fill="#f1f5f9" stroke="#cbd5e1" />
+                  <text x="410" y="45" text-anchor="middle" font-family="Be Vietnam Pro" font-size="18"
+                    font-weight="700" fill="#0f172a">Frontend (Vanilla ES Modules)</text>
+                  <text x="410" y="70" text-anchor="middle" font-family="JetBrains Mono" font-size="14"
+                    fill="#475569">patient.js · reservation.js (Bước 2 + Countdown) · staff.js</text>
+
+                  <path d="M410 87 L410 118" stroke="#0f766e" stroke-width="3" marker-end="url(#arr)" />
+                  <rect x="20" y="120" width="780" height="72" rx="12" fill="#ccfbf1" stroke="#0f766e" />
+                  <text x="410" y="150" text-anchor="middle" font-family="Be Vietnam Pro" font-size="18"
+                    font-weight="700" fill="#115e59">Express Routes (HTTP + demoAuth + requireRole)</text>
+                  <text x="410" y="174" text-anchor="middle" font-family="JetBrains Mono" font-size="14"
+                    fill="#115e59">/api/reservations* (5 mới) | /api/appointments, /api/slots, /api/offers (24
+                    cũ)</text>
+
+                  <path d="M410 192 L410 223" stroke="#0f766e" stroke-width="3" />
+                  <rect x="20" y="225" width="780" height="82" rx="12" fill="#fff" stroke="#0f172a"
+                    stroke-width="1.5" />
+                  <text x="410" y="255" text-anchor="middle" font-family="Be Vietnam Pro" font-size="18"
+                    font-weight="700" fill="#0f172a">Services (Nghiệp vụ · Transaction · Service KHÔNG gọi
+                    Service)</text>
+                  <text x="410" y="282" text-anchor="middle" font-family="JetBrains Mono" font-size="13.5"
+                    fill="#475569">reservationService | appointmentService (CHK014) | slotService (HT-GAP-10) |
+                    offerService (REV-01)</text>
+
+                  <path d="M410 307 L410 338" stroke="#0f766e" stroke-width="3" />
+                  <rect x="20" y="340" width="780" height="74" rx="12" fill="#0f172a" />
+                  <text x="410" y="370" text-anchor="middle" font-family="Be Vietnam Pro" font-size="18"
+                    font-weight="700" fill="#5eead4">Repositories (SQL thuần $1, $2…) → PostgreSQL 16</text>
+                  <text x="410" y="395" text-anchor="middle" font-family="JetBrains Mono" font-size="14"
+                    fill="#cbd5e1">slots (available|booked) + reservations (active|converted|cancelled|expired)</text>
+                </svg>
+              </div>
+
+              <div class="card card--ink anim d2">
+                <div class="card-title">Vì sao tách bảng <code>reservations</code> (Phương án A)?</div>
+                <ul class="list">
+                  <li><b>Giữ nguyên <code>slots.status</code> (<code>available</code> | <code>booked</code>):</b> Không
+                    sửa constraint cũ, không ảnh hưởng <code>seed.js</code> hay 154 test cũ.</li>
+                  <li><b>Hết hạn tức thời 0ms:</b> Trạng thái giữ được tính bằng
+                    <code>status = 'active' AND expires_at &gt; now()</code> — không bao giờ kẹt trạng thái stale nếu
+                    sweeper chưa chạy.
+                  </li>
+                  <li><b>2 Partial Unique Indexes (phòng thủ cuối ở DB):</b>
+                    <br /><code>one_active_reservation_per_slot</code> <code>WHERE status = 'active'</code>
+                    <br /><code>one_active_reservation_per_patient</code> <code>WHERE status = 'active'</code>
+                  </li>
+                  <li><b>5 Endpoint mới:</b> <code>POST /api/reservations</code>, <code>GET /api/my-reservation</code>,
+                    <code>POST /api/reservations/:id/confirm</code>, <code>DELETE /api/reservations/:id</code>,
+                    <code>GET /api/reservations</code> (staff).
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="s-foot">
+            <span>Trade-off đã chọn: 0 dependency mới · 0 sửa đổi bảng slots &amp; appointment_offers</span>
+            <span>Slide 11</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 11: EXPIRATION 3 LAYERS & CONCURRENCY -->
+      <section class="slide">
+        <div class="slide-inner">
+          <div class="s-head">
+            <div>
+              <div class="kicker"><span class="kicker-dot"></span> GIẢI THÍCH HỆ THỐNG (2/2) · HẾT HẠN, ĐỒNG THỜI &amp;
+                MÚI GIỜ</div>
+              <h2 class="s-title">Cơ chế hết hạn 3 lớp, Khóa chống Deadlock &amp; Sửa lệch 7 giờ UTC+7</h2>
+            </div>
+            <div class="slide-num">12 / 15</div>
+          </div>
+
+          <div class="s-body">
+            <div class="grid-3">
+              <div class="card card--teal anim d1">
+                <div class="card-title">Hết hạn 3 lớp (Hybrid) <span class="badge b-teal">SC-002 ≤ 60s</span></div>
+                <ul class="list">
+                  <li><b>Lớp 1 (Tức thời 0ms):</b> Mọi query đọc/ghi check <code>expires_at &gt; now()</code>; confirm
+                    muộn trả <code>410</code> ngay.</li>
+                  <li><b>Lớp 2 (Dọn khi thao tác):</b> <code>expireStaleForSlotOrPatient</code> dọn bản ghi quá hạn
+                    trước khi <code>INSERT</code> giữ chỗ mới.</li>
+                  <li><b>Lớp 3 (Sweeper 30s):</b> <code>setInterval</code> chạy
+                    <code>UPDATE ... WHERE status='active' AND expires_at &lt;= now()</code> (an toàn đa instance).
+                  </li>
+                </ul>
+              </div>
+
+              <div class="card card--amber anim d2">
+                <div class="card-title">Chống Tranh chấp &amp; Deadlock <span class="badge b-amber">Nguyên tắc V</span>
+                </div>
+                <ul class="list">
+                  <li><b>Thứ tự khóa cố định:</b> <code>slots</code> → <code>reservations</code> →
+                    <code>appointments</code> (<code>FOR UPDATE</code>) ở mọi luồng mới.
+                  </li>
+                  <li><b>Lấp <code>HT-GAP-10</code>:</b> Bọc <code>slotService.updateSlot</code> vào transaction + khóa
+                    <code>slots</code> trước khi check <code>reservation</code> &amp; <code>appointment</code>.
+                  </li>
+                  <li><b>Bắt lỗi <code>23505</code>:</b> Chuyển vi phạm unique index thành <code>409</code> tiếng Việt,
+                    không lộ SQL.</li>
+                </ul>
+              </div>
+
+              <div class="card card--ink anim d3">
+                <div class="card-title">Chuẩn hóa Múi giờ &amp; UI <span class="badge b-slate">HT-GAP-23</span></div>
+                <ul class="list">
+                  <li><b><code>APP_TIMEZONE = Asia/Ho_Chi_Minh</code>:</b> Tính
+                    <code>((s.date + s.start_time) AT TIME ZONE $tz) - now() &gt; 30m</code>.
+                  </li>
+                  <li><b>Cắt hạn thông minh:</b> <code>LEAST(now()+5m, start-30m)</code>; slot còn
+                    <code>&lt;= 30p</code> trả <code>422</code>.
+                  </li>
+                  <li><b>UI Sync:</b> Đếm ngược từ <code>secondsLeft</code> + <code>Date.now()</code>, poll 20s, giữ thẻ
+                    <i>Đã hết hạn</i> khi về <code>00:00</code>.
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="s-foot">
+            <span>Nguồn sự thật thời gian là PostgreSQL now() · Đồng hồ trình duyệt chỉ để hiển thị</span>
+            <span>Slide 12</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 12: SECURITY, TECH DEBT & TRACEABILITY -->
+      <section class="slide">
+        <div class="slide-inner">
+          <div class="s-head">
+            <div>
+              <div class="kicker"><span class="kicker-dot"></span> ĐIỂM CỘNG BẢO VỆ · SECURITY, TECH DEBT &amp;
+                TRACEABILITY</div>
+              <h2 class="s-title">Rà soát Bảo mật, Nợ kỹ thuật &amp; Ma trận Truy vết 3 chiều</h2>
+            </div>
+            <div class="slide-num">13 / 15</div>
+          </div>
+
+          <div class="s-body">
+            <div class="grid-1-2">
+              <div class="card card--crimson anim d1">
+                <div class="card-title">Security &amp; Technical Debt đã xử lý</div>
+                <ul class="list">
+                  <li><b>Ownership tại Service (403):</b> Vì demo auth dùng header <code>X-Demo-User-Id</code> giả lập
+                    được, <code>confirm</code> và <code>cancel</code> luôn kiểm tra
+                    <code>patient_id === req.user.patientId</code> ở tầng service (<code>T014</code>).
+                  </li>
+                  <li><b>Chống SQLi &amp; Lộ lỗi:</b> 100% SQL tham số hóa; bắt mã <code>23505</code> trả
+                    <code>409</code> tiếng Việt (tránh <code>HT-GAP-06</code>).
+                  </li>
+                  <li><b>Không lộ danh tính:</b> Người thua nhận <code>409</code> ẩn tên/SĐT người đang giữ; chỉ Staff
+                    mới thấy để hỗ trợ điều phối.</li>
+                  <li><b>Tech Debt đã lấp:</b> <code>HT-GAP-10</code> (transaction cho <code>updateSlot</code>) &amp;
+                    <code>HT-GAP-23</code> (múi giờ <code>UTC+7</code>).
+                  </li>
+                </ul>
+              </div>
+
+              <div class="card card--teal anim d2">
+                <div class="card-title">Ma trận Truy vết 3 chiều (Spec ⇔ Code ⇔ Test)</div>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>FR / Rule</th>
+                      <th>AC</th>
+                      <th>Thành phần Code</th>
+                      <th>Test Case (<code>reservation.test.js</code>)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><code>FR-001, 010</code></td>
+                      <td><code>US1.AS1</code></td>
+                      <td><code>createReservation</code>, <code>slotRepository</code></td>
+                      <td><code>[US1.AS1]</code> tạo 201 &amp; trừ slot trống</td>
+                    </tr>
+                    <tr>
+                      <td><code>FR-005, 006</code></td>
+                      <td><code>US1.AS2,3</code></td>
+                      <td><code>confirmReservation</code>, <code>cancelReservation</code></td>
+                      <td><code>[US1.AS2]</code>, <code>[US1.AS3]</code></td>
+                    </tr>
+                    <tr>
+                      <td><code>FR-013</code></td>
+                      <td><code>US1.AS8</code></td>
+                      <td><code>reservationService.loadOwned</code></td>
+                      <td><code>[US1.AS8]</code> ownership 403</td>
+                    </tr>
+                    <tr>
+                      <td><code>FR-004, 007</code></td>
+                      <td><code>US2.AS1,2,4</code></td>
+                      <td><code>sweepExpired</code>, <code>APP_TIMEZONE</code></td>
+                      <td><code>[US2.AS1]</code>, <code>[US2.AS2]</code>, <code>[US2.AS4]</code></td>
+                    </tr>
+                    <tr>
+                      <td><code>FR-009, 014</code></td>
+                      <td><code>US3.AS1–5</code></td>
+                      <td>Lock order + <code>offerService</code></td>
+                      <td><code>[US3.AS1..5]</code> (10 luồng, ranh giới T)</td>
+                    </tr>
+                    <tr>
+                      <td><code>FR-011, 012</code></td>
+                      <td><code>US4.AS1–3</code></td>
+                      <td><code>slotService.updateSlot</code>, <code>staff.js</code></td>
+                      <td><code>[US4.AS1..3]</code> + <code>[CHK015]</code></td>
+                    </tr>
+                    <tr>
+                      <td><code>FR-015</code></td>
+                      <td><code>CHK014</code></td>
+                      <td><code>appointmentService.bookAppointment</code></td>
+                      <td><code>[CHK014]</code> + 154 test cũ xanh</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="s-foot">
+            <span>Tất cả 20 test trong tests/reservation.test.js gắn mã AC/FR trực tiếp trong tên test</span>
+            <span>Slide 13</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 13: VERIFICATION & TEST RESULTS -->
+      <section class="slide">
+        <div class="slide-inner">
+          <div class="s-head">
+            <div>
+              <div class="kicker"><span class="kicker-dot"></span> KIỂM CHỨNG &amp; BẢO VỆ CODE CŨ (REGRESSION GATE)
+              </div>
+              <h2 class="s-title">Kết quả chạy Test thực tế trên PostgreSQL 16 (<code>medbook_test</code>)</h2>
+            </div>
+            <div class="slide-num">14 / 15</div>
+          </div>
+
+          <div class="s-body">
+            <div class="grid-4 anim d1">
+              <div class="card card--teal">
+                <div class="metric-big">14 / 14</div>
+                <div class="metric-label"><code>tests/api.test.js</code><br />Test gốc ban đầu</div>
+              </div>
+              <div class="card card--teal">
+                <div class="metric-big">107 / 107</div>
+                <div class="metric-label"><code>tests/regression/</code><br />Hồi quy 16 endpoint gốc</div>
+              </div>
+              <div class="card card--teal">
+                <div class="metric-big">33 / 33</div>
+                <div class="metric-label"><code>tests/waitlist.test.js</code><br />Tính năng 001 giữ nguyên</div>
+              </div>
+              <div class="card card--amber">
+                <div class="metric-big">20 / 20</div>
+                <div class="metric-label"><code>tests/reservation.test.js</code><br />Tính năng 002 (gồm đồng thời)
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-2 anim d2">
+              <div class="card card--ink">
+                <div class="card-title">Lệnh đã chạy &amp; Kết quả quan sát thật</div>
+                <ul class="list">
+                  <li><code>node scripts/run-tests.js all</code> → <b>174/174 PASS</b> (<code>fail 0</code>,
+                    <code>skipped 0</code>).
+                  </li>
+                  <li><code>node scripts/check-traceability.js</code> → <b>ĐẠT</b> (<code>54/54 HT-AC</code>,
+                    <code>16/16 HT-BR</code>).
+                  </li>
+                  <li><code>GET http://localhost:4301/health</code> (<code>medbookv2</code>) →
+                    <code>{"ok":true,"service":"medbook"}</code>.
+                  </li>
+                </ul>
+              </div>
+
+              <div class="card card--amber">
+                <div class="card-title">Việc còn lại trước khi Merge (<code>T042</code>)</div>
+                <ul class="list">
+                  <li>Chạy nốt <code>npm run lint</code> (ESLint) và <code>npm run test:e2e</code> (34 test Playwright
+                    trên trình duyệt thật) trên host/GitHub Actions CI.</li>
+                  <li>Xác nhận job <b>Regression gate</b> xanh 100% trên Pull Request trước khi merge vào
+                    <code>main</code>.
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="s-foot">
+            <span>Tuân thủ Nguyên tắc VIII &amp; Gate 2: chỉ báo cáo kết quả đã chạy thực tế</span>
+            <span>Slide 14</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 14: LIVE DEMO SCENARIOS -->
+      <section class="slide slide--dark">
+        <div class="slide-inner">
+          <div class="s-head">
+            <div>
+              <div class="kicker"><span class="kicker-dot"></span> KỊCH BẢN DEMO TRỰC TIẾP · MEDBOOKV2 (:4301)</div>
+              <h2 class="s-title">10 Kịch bản Kiểm thử Thủ công (<code>05-manual-test-guide.md</code>)</h2>
+            </div>
+            <div class="slide-num">15 / 15</div>
+          </div>
+
+          <div class="s-body">
+            <div class="grid-3 anim d1">
+              <div class="card">
+                <div class="card-title">1. Giữ chỗ 2 bước &amp; Staff <span class="badge b-teal">KB 1–3</span></div>
+                <ul class="list">
+                  <li>An giữ slot <code>09:00</code> → đếm ngược <code>05:00</code>, F5 giữ nguyên, tự cuộn Bước 2.</li>
+                  <li>Linh không thấy slot <code>09:00</code>; bộ đếm trống giảm 1 ở cả Bệnh nhân &amp; Nhân viên.</li>
+                  <li>Mai thấy chip <i>Đang được giữ</i> + SĐT; bấm Chặn giờ bị <code>409</code>.</li>
+                  <li>An xác nhận → thành <code>booked</code>; hoặc giữ slot 2 bị <code>409</code>, Hủy → trống ngay.
+                  </li>
+                </ul>
+              </div>
+
+              <div class="card">
+                <div class="card-title">2. Hết hạn &amp; Biên 30 phút <span class="badge b-amber">KB 4, 7</span></div>
+                <ul class="list">
+                  <li>Ép <code>expires_at</code> về <code>+5s</code> → về <code>00:00</code> UI chuyển <i>Đã hết hạn</i>
+                    + nút <i>Giữ chỗ lại</i>; sau ≤ 30s sweeper dọn <code>expired</code>.</li>
+                  <li>Ép về quá khứ <code>-2s</code> → bấm Xác nhận bị <code>410</code> ngay trước sweeper.</li>
+                  <li>Slot còn <code>20p</code> → <code>422</code>; slot còn <code>32p</code> → cắt hạn còn
+                    <code>02:00</code>; <code>docker restart</code> giữ nguyên hạn.
+                  </li>
+                </ul>
+              </div>
+
+              <div class="card">
+                <div class="card-title">3. Đồng thời &amp; Chéo 001 <span class="badge b-slate">KB 5, 6, 8, 10</span>
+                </div>
+                <ul class="list">
+                  <li>5 user bấm giữ cùng 1 slot → đúng <b>1 <code>201</code></b>, <b>4 <code>409</code></b>, <b>0
+                      <code>500</code></b>.</li>
+                  <li>Kiểm tra <code>403</code> ownership, idempotent, trùng giờ, và guard
+                    <code>POST /api/appointments</code> (<code>CHK014</code>).
+                  </li>
+                  <li><b>Tương tác 001 ↔ 002:</b> Huy giữ &amp; chốt đè <code>pending offer</code> của Linh → offer
+                    thành <code>superseded</code>; hủy giữ chỗ không kích hoạt Offer Engine.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="card anim d2" style="text-align:center; padding:18px 26px;">
+              <p style="font-size:22px; font-weight:700; color:#5eead4;">
+                Demo URL: <code>http://localhost:4301</code> · Tài khoản mẫu: <code>an@medbook.local</code> ·
+                <code>linh@medbook.local</code> · <code>mai.staff@medbook.local</code> (Pass: <code>demo123</code>)
+              </p>
+            </div>
+          </div>
+
+          <div class="s-foot">
+            <span>Cảm ơn Thầy/Cô &amp; Các bạn đã theo dõi · Q&amp;A</span>
+            <span>Slide 15 / 15</span>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <div class="deck-controls" aria-label="Điều khiển slide">
+    <button type="button" id="prevBtn">← Trước</button>
+    <span id="counter">1 / 15</span>
+    <button type="button" id="nextBtn">Sau →</button>
+  </div>
+
+  <!-- Large Modal for reading embedded source files -->
+  <div class="file-modal" id="fileModal" role="dialog" aria-modal="true" aria-labelledby="fileModalTitle">
+    <div class="file-modal-box">
+      <div class="file-modal-head">
+        <span class="file-modal-title" id="fileModalTitle"></span>
+        <button type="button" class="file-modal-close" id="fileModalClose">Đóng (Esc)</button>
+      </div>
+      <div class="file-modal-body" id="fileModalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const EMBEDDED_FILES = {
+        brief: {
+          title: "medbook/context/features/002-booking-reservation-expiration/01-feature-brief.md",
+          content: `# Yêu cầu chức năng mới — Giữ chỗ tạm thời và tự động hết hạn (Booking Reservation & Expiration)
+
+> Đây là **đầu vào thô** đã được làm rõ bước đầu ở mức tổng quan (chưa phải đặc tả chi tiết), dùng làm đầu vào cho các bước phân tích **Business Context**, **Architecture Context** và **Spec-Kit**. *(Bản chi tiết tham chiếu ở \`01-functional-requirements.md\`.)*
+
+## Bối cảnh
+
+MedBook là nền tảng web quản lý lịch khám bệnh viện, đã có các luồng đặt/hủy/xác nhận lịch và tính năng **Quản lý danh sách chờ & Offer Engine** (xem \`context/boi-canh-chung/\`).
+
+Phía bệnh nhân đã có: tìm bác sĩ theo chuyên khoa/tên; xem slot còn trống; đặt lịch khám 1 bước (trực tiếp hoặc online); hủy lịch hẹn; xem danh sách chờ và phản hồi đề xuất từ danh sách chờ (có thời hạn 15 phút).
+
+Phía nhân viên đã có: quản lý slot (thêm, chặn/mở lại); xem và xác nhận/hủy lịch hẹn; thêm bệnh nhân vào danh sách chờ và theo dõi hoạt động đề xuất.
+
+## Vấn đề
+
+Luồng đặt lịch chủ động của bệnh nhân hiện tại là **đặt 1 bước** (\`POST /api/appointments\` → tạo ngay lịch \`booked\` và khóa slot). Hệ thống chưa có cơ chế **giữ chỗ tạm thời có thời hạn** trước khi bệnh nhân hoàn tất xác nhận đặt lịch:
+
+- Bệnh nhân đang thao tác điền thông tin/xác nhận có thể bị người khác đặt mất slot giữa chừng.
+- Nếu bệnh nhân bỏ dở hoặc đặt giữ chỗ rồi quên, không có cơ chế tự động hủy giữ chỗ và giải phóng slot sau X phút.
+- Khi nhiều bệnh nhân cùng thao tác trên một slot (hoặc vừa hết hạn vừa xác nhận), cần xử lý đồng thời nhất quán để không tạo trùng lịch hay lỗi hệ thống.
+
+## Yêu cầu mới
+
+Bệnh viện muốn bổ sung tính năng **Booking Reservation and Expiration**:
+
+- **Giữ chỗ tạm thời:** Cho phép bệnh nhân giữ chỗ tạm thời một slot còn trống trong một khoảng thời gian giới hạn (TTL) trước khi xác nhận đặt lịch chính thức.
+- **Tự động hết hạn & giải phóng:** Khi quá thời hạn giữ chỗ mà chưa xác nhận, hệ thống tự động hủy giữ chỗ và giải phóng slot về trạng thái khả dụng.
+- **Xử lý đặt lịch đồng thời:** Đảm bảo đúng đắn khi nhiều yêu cầu diễn ra cùng lúc (nhiều người giữ cùng slot, xác nhận sát giờ hết hạn, hết hạn đồng thời với người khác đặt mới, nhân viên thao tác trên slot đang giữ).
+- **Hiển thị & kiểm soát:** Bệnh nhân thấy trạng thái giữ chỗ và thời gian còn lại; nhân viên theo dõi được các slot đang giữ chỗ.
+
+## Điểm cần làm rõ ở bước tiếp theo
+
+- **Business context:** Thời hạn giữ chỗ (TTL) bao nhiêu, có cho gia hạn không, tối đa mấy chỗ giữ/bệnh nhân, "Expiration" có áp dụng cho lịch \`booked\` chờ nhân viên xác nhận không, quyền nhân viên khi chặn slot đang được giữ.
+- **Architecture context:** Cách lưu trạng thái giữ chỗ (\`slots.status\` hay bảng riêng), cơ chế hết hạn (tận dụng/mở rộng sweeper của \`offerService\` hay tách riêng), xử lý múi giờ (\`HT-GAP-23\`), và giữ tương thích hợp đồng \`POST /api/appointments\` (Nguyên tắc I).`
+        }
+      };
+
+      const fileModal = document.getElementById("fileModal");
+      const fileModalTitle = document.getElementById("fileModalTitle");
+      const fileModalBody = document.getElementById("fileModalBody");
+      const fileModalClose = document.getElementById("fileModalClose");
+
+      function formatInline(str) {
+        return str
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/`([^`]+)`/g, "<code>$1</code>")
+          .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+          .replace(/\*([^*]+)\*/g, "<i>$1</i>");
+      }
+
+      function renderMarkdown(md) {
+        const lines = md.split(/\r?\n/);
+        let html = "";
+        let inList = false;
+        for (const raw of lines) {
+          const line = raw.trim();
+          if (!line) {
+            if (inList) { html += "</ul>"; inList = false; }
+            continue;
+          }
+          if (line.startsWith("- ")) {
+            if (!inList) { html += "<ul>"; inList = true; }
+            html += `<li>${formatInline(line.slice(2))}</li>`;
+            continue;
+          }
+          if (inList) { html += "</ul>"; inList = false; }
+          if (line.startsWith("# ")) html += `<h1>${formatInline(line.slice(2))}</h1>`;
+          else if (line.startsWith("## ")) html += `<h2>${formatInline(line.slice(3))}</h2>`;
+          else if (line.startsWith("> ")) html += `<blockquote>${formatInline(line.slice(2))}</blockquote>`;
+          else html += `<p>${formatInline(line)}</p>`;
+        }
+        if (inList) html += "</ul>";
+        return html;
+      }
+
+      function openFileModal(key) {
+        const item = EMBEDDED_FILES[key];
+        if (!item) return;
+        fileModalTitle.textContent = item.title;
+        fileModalBody.textContent = item.content;
+        fileModalBody.innerHTML = renderMarkdown(item.content);
+        fileModalBody.scrollTop = 0;
+        fileModal.classList.add("open");
+      }
+
+      function closeFileModal() {
+        fileModal.classList.remove("open");
+      }
+
+      document.querySelectorAll("[data-open-file]").forEach((btn) => {
+        btn.addEventListener("click", () => openFileModal(btn.dataset.openFile));
+      });
+      fileModalClose.addEventListener("click", closeFileModal);
+      fileModal.addEventListener("click", (e) => {
+        if (e.target === fileModal) closeFileModal();
+      });
+
+      const stage = document.getElementById("stage");
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const counter = document.getElementById("counter");
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      let current = 0;
+
+      function fitStage() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const scale = Math.min(vw / 1920, vh / 1080);
+        const left = (vw - 1920 * scale) / 2;
+        const top = (vh - 1080 * scale) / 2;
+        stage.style.transform = `translate(${left}px, ${top}px) scale(${scale})`;
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(slides.length - 1, index));
+        slides.forEach((s, i) => {
+          s.classList.toggle("active", i === current);
+          s.classList.toggle("visible", i === current);
+        });
+        counter.textContent = `${current + 1} / ${slides.length}`;
+      }
+
+      prevBtn.addEventListener("click", () => showSlide(current - 1));
+      nextBtn.addEventListener("click", () => showSlide(current + 1));
+
+      window.addEventListener("keydown", (e) => {
+        if (fileModal.classList.contains("open")) {
+          if (e.key === "Escape") closeFileModal();
+          return;
+        }
+        if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
+          e.preventDefault();
+          showSlide(current + 1);
+        } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+          e.preventDefault();
+          showSlide(current - 1);
+        } else if (e.key === "Home") {
+          showSlide(0);
+        } else if (e.key === "End") {
+          showSlide(slides.length - 1);
+        }
+      });
+
+      window.addEventListener("resize", fitStage);
+      fitStage();
+      showSlide(0);
+    })();
+  </script>
+</body>
+
+</html>

@@ -130,3 +130,46 @@
 - **Lý do sao cần:** Không thể chờ 10 phút trong bộ test CI (`ci.yml`), và cũng không được dùng mock DB vì vi phạm quy ước kiểm thử của dự án.
 - **Ai cần trả lời:** Tech Lead / QA Lead.
 - **Phương án đề xuất:** Hỗ trợ cấu hình TTL và chu kỳ sweeper qua biến môi trường (tương tự `OFFER_TTL_MINUTES` và `OFFER_SWEEP_INTERVAL_MS` hiện có) để test tích hợp chạy nhanh mà vẫn dùng PostgreSQL thật.
+
+---
+
+## 5. Tham chiếu nơi đã làm rõ (Traceability: AMB / MIS / EDG → Spec & Design)
+
+> Bảng đối chiếu vị trí chính xác (file & dòng) nơi từng điểm mơ hồ, điểm thiếu và trường hợp hiếm gặp đã được chốt trong đặc tả và thiết kế.
+
+### 5.1. Điểm mơ hồ (`AMB-01` → `AMB-05`)
+
+| Mã | Nội dung | Đã làm rõ tại (File & Dòng) |
+| --- | --- | --- |
+| **AMB-01** | Phạm vi Expiration (chỉ giữ chỗ tạm) | [`spec.md#L156`](../../specs/002-booking-reservation-expiration/spec.md#L156) |
+| **AMB-02** | `POST /api/appointments` cũ | [`spec.md#L18`](../../specs/002-booking-reservation-expiration/spec.md#L18), [`spec.md#L125`](../../specs/002-booking-reservation-expiration/spec.md#L125), [`plan.md#L92-L94`](../../specs/002-booking-reservation-expiration/plan.md#L92-L94), [`reservations-api.md#L74`](../../specs/002-booking-reservation-expiration/contracts/reservations-api.md#L74) |
+| **AMB-03** | `pending offer` vs Giữ chỗ | [`spec.md#L15-L18`](../../specs/002-booking-reservation-expiration/spec.md#L15-L18), [`spec.md#L124`](../../specs/002-booking-reservation-expiration/spec.md#L124), [`reservations-api.md#L75-L76`](../../specs/002-booking-reservation-expiration/contracts/reservations-api.md#L75-L76) |
+| **AMB-04** | Quyền Staff trên slot giữ & đặt hộ | [`spec.md#L122`](../../specs/002-booking-reservation-expiration/spec.md#L122), [`spec.md#L157`](../../specs/002-booking-reservation-expiration/spec.md#L157), [`reservations-api.md#L77`](../../specs/002-booking-reservation-expiration/contracts/reservations-api.md#L77) |
+| **AMB-05** | Tức thời 0ms vs Sweeper SLA | [`spec.md#L117`](../../specs/002-booking-reservation-expiration/spec.md#L117), [`research.md#L23-L32`](../../specs/002-booking-reservation-expiration/research.md#L23-L32) |
+
+### 5.2. Điểm còn thiếu (`MIS-01` → `MIS-08`)
+
+| Mã | Nội dung | Đã làm rõ tại (File & Dòng) |
+| --- | --- | --- |
+| **MIS-01** | TTL 5 phút, không gia hạn | [`spec.md#L111`](../../specs/002-booking-reservation-expiration/spec.md#L111) |
+| **MIS-02** | Tối đa 1 hold, không cooldown | [`spec.md#L13`](../../specs/002-booking-reservation-expiration/spec.md#L13), [`spec.md#L113`](../../specs/002-booking-reservation-expiration/spec.md#L113), [`spec.md#L116`](../../specs/002-booking-reservation-expiration/spec.md#L116) |
+| **MIS-03** | Bước 2 không thêm trường mới | [`spec.md#L14`](../../specs/002-booking-reservation-expiration/spec.md#L14), [`spec.md#L115`](../../specs/002-booking-reservation-expiration/spec.md#L115) |
+| **MIS-04** | Ngưỡng `> 30 phút` trước giờ khám | [`spec.md#L20`](../../specs/002-booking-reservation-expiration/spec.md#L20), [`spec.md#L114`](../../specs/002-booking-reservation-expiration/spec.md#L114) |
+| **MIS-05** | Chuẩn múi giờ `UTC+7` | [`spec.md#L17`](../../specs/002-booking-reservation-expiration/spec.md#L17), [`research.md#L49-L55`](../../specs/002-booking-reservation-expiration/research.md#L49-L55) |
+| **MIS-06** | Chặn giữ trùng giờ | [`spec.md#L124`](../../specs/002-booking-reservation-expiration/spec.md#L124) |
+| **MIS-07** | Kênh thông báo in-app | [`spec.md#L158`](../../specs/002-booking-reservation-expiration/spec.md#L158) |
+| **MIS-08** | Audit log & chỉ số tỷ lệ | ⚠️ Ngoài phạm vi MVP (`GET /api/reservations` mới chỉ trả danh sách đang giữ hiệu lực ở [`reservations-api.md#L38-L39`](../../specs/002-booking-reservation-expiration/contracts/reservations-api.md#L38-L39)) |
+
+### 5.3. Trường hợp hiếm gặp (`EDG-01` → `EDG-09`)
+
+| Mã | Nội dung | Đã làm rõ tại (File & Dòng) |
+| --- | --- | --- |
+| **EDG-01** | Confirm vs Expire ranh giới `T` | [`spec.md#L76`](../../specs/002-booking-reservation-expiration/spec.md#L76), [`research.md#L59-L66`](../../specs/002-booking-reservation-expiration/research.md#L59-L66) |
+| **EDG-02** | Lazy-expire trước sweeper | [`spec.md#L47`](../../specs/002-booking-reservation-expiration/spec.md#L47), [`spec.md#L77`](../../specs/002-booking-reservation-expiration/spec.md#L77), [`reservations-api.md#L70`](../../specs/002-booking-reservation-expiration/contracts/reservations-api.md#L70) |
+| **EDG-03** | Bấm đúp / Idempotent | [`spec.md#L31`](../../specs/002-booking-reservation-expiration/spec.md#L31), [`spec.md#L33`](../../specs/002-booking-reservation-expiration/spec.md#L33) |
+| **EDG-04** | Slot sát giờ hơn TTL | [`spec.md#L49`](../../specs/002-booking-reservation-expiration/spec.md#L49), [`research.md#L51-L54`](../../specs/002-booking-reservation-expiration/research.md#L51-L54) |
+| **EDG-05** | Restart & Seed không ghi đè | [`spec.md#L50`](../../specs/002-booking-reservation-expiration/spec.md#L50), [`spec.md#L118`](../../specs/002-booking-reservation-expiration/spec.md#L118), [`data-model.md#L70`](../../specs/002-booking-reservation-expiration/data-model.md#L70) |
+| **EDG-06** | Sửa slot transaction `HT-GAP-10` | [`spec.md#L95`](../../specs/002-booking-reservation-expiration/spec.md#L95), [`research.md#L64`](../../specs/002-booking-reservation-expiration/research.md#L64), [`reservations-api.md#L77`](../../specs/002-booking-reservation-expiration/contracts/reservations-api.md#L77) |
+| **EDG-07** | Giữ chỗ vs `pending offer` | [`spec.md#L15-L16`](../../specs/002-booking-reservation-expiration/spec.md#L15-L16), [`spec.md#L78`](../../specs/002-booking-reservation-expiration/spec.md#L78), [`spec.md#L102`](../../specs/002-booking-reservation-expiration/spec.md#L102) |
+| **EDG-08** | Nhiều replica sweeper | [`research.md#L28-L32`](../../specs/002-booking-reservation-expiration/research.md#L28-L32), [`04-architecture-blueprint.md#L168`](./04-architecture-blueprint.md#L168) |
+| **EDG-09** | Sai dữ liệu Bước 2 giữ nguyên hold | [`spec.md#L32`](../../specs/002-booking-reservation-expiration/spec.md#L32), [`spec.md#L115`](../../specs/002-booking-reservation-expiration/spec.md#L115) |
